@@ -33,22 +33,30 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeInitialize(
 
 extern "C" JNIEXPORT void JNICALL
 Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
-    JNIEnv* env, jobject, jstring titleValue, jstring artistValue, jstring albumValue, jboolean playing, jlong positionMs, jlong durationMs) {
+    JNIEnv* env, jobject, jstring titleValue, jstring artistValue, jstring albumValue, jstring artworkValue, jboolean playing, jlong positionMs, jlong durationMs) {
     const std::string title = fromJava(env, titleValue);
     const std::string artist = fromJava(env, artistValue);
     const std::string album = fromJava(env, albumValue);
+    const std::string artworkUrl = fromJava(env, artworkValue);
     if (title.empty() || artist.empty()) return;
 
     std::lock_guard<std::mutex> lock(clientMutex);
     if (!client) return;
 
     discordpp::Activity activity;
-    activity.SetType(discordpp::ActivityTypes::Playing);
-    activity.SetDetails(title);
+    activity.SetName("Resonance");
+    activity.SetType(discordpp::ActivityTypes::Listening);
+    activity.SetDetails("Resonating to " + title);
     std::string state = artist;
-    if (!album.empty()) state += " • " + album;
     if (playing == JNI_FALSE) state = "Paused • " + state;
     activity.SetState(state);
+    if (!artworkUrl.empty() && artworkUrl.size() <= 300 &&
+        (artworkUrl.rfind("https://", 0) == 0 || artworkUrl.rfind("http://", 0) == 0)) {
+        discordpp::ActivityAssets assets;
+        assets.SetLargeImage(artworkUrl);
+        assets.SetLargeText(album.empty() ? title : album);
+        activity.SetAssets(assets);
+    }
     if (playing == JNI_TRUE && durationMs > 0) {
         const uint64_t now = static_cast<uint64_t>(
             std::chrono::duration_cast<std::chrono::milliseconds>(
