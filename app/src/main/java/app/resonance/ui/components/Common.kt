@@ -1,7 +1,5 @@
 package app.resonance.ui.components
 
-val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
-
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -42,6 +40,8 @@ import androidx.compose.runtime.Composable
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.staticCompositionLocalOf
+
+val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
