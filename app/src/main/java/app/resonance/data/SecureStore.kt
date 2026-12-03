@@ -42,7 +42,7 @@ class SecureStore(context: Context) {
         prefs.edit().putInt("scrobble_threshold_percent", percent.coerceIn(10, 100)).apply()
     }
 
-    fun pendingCount(): Int = pending().length
+    fun pendingCount(): Int = pending().length()
 
     /** Null means the user has not configured a source filter yet (allow all apps). */
     fun selectedMediaPackages(): Set<String>? {
