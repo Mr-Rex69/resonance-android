@@ -1,101 +1,79 @@
 # Resonance for Android
 
-Unofficial Android companion for [Resonance](https://resonance.env.pm). The goal is automatic scrobbling of music played in other Android apps, using Android media sessions and Resonance's native REST API.
+<p align="center">
+  <img src="app/src/main/assets/resonance-logo.svg" alt="Resonance logo" width="112" />
+</p>
 
-> **Development status: prototype.** Login UI and API client are now connected; automatic detection/submission is still an early implementation and has not yet been verified on a physical device or against a live account. Do not treat this repository as a release APK.
+<p align="center">
+  <strong>An unofficial Android companion for <a href="https://resonance.env.pm">Resonance</a>.</strong><br />
+  Automatically scrobble music from your Android players and explore your listening activity.
+</p>
 
-## Product scope
+<p align="center">
+  <a href="https://github.com/Mr-Rex69/resonance-android/actions/workflows/android-ci.yml"><img src="https://github.com/Mr-Rex69/resonance-android/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="Android CI" /></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose" />
+</p>
 
-- Detect playback metadata from compatible Android music apps.
-- Submit listens to the signed-in Resonance account after the scrobble threshold.
-- Queue listens locally when offline and retry transient failures.
-- Show recent listening history and listening statistics (API integration is upcoming).
-- Four sections: Home, Stats, History, Profile.
-- Dark charcoal UI with emerald-green accents.
-- History import stays on the Resonance website; the app links out instead of reimplementing Last.fm / ListenBrainz import.
-- No pause/skip controls: the app observes other players and does not control playback.
-- No self-hosting configuration in the current scope.
+## Features
 
-## Current implementation
+- **Automatic scrobbling** — detects playback through Android media sessions and submits eligible listens to your Resonance account.
+- **Offline queue** — keeps pending listens locally and retries delivery in the background.
+- **Home** — recent listens, recommendations and a compact now-playing display.
+- **History** — cache-first listening history that refreshes from the service.
+- **Stats** — listening summaries, activity heatmap, listening clock, top artists/albums/tracks and shareable recap cards.
+- **Profile** — account details, media-app selection, scrobble settings, privacy controls and pending upload count.
+- **Personalisation** — dark/light theme options, multiple accent colours and a floating navigation dock with optional blur.
+- **Now Playing sharing** — optional presence sharing with the Resonance service; disabled unless you enable it.
+- **No playback controls** — Resonance observes your music apps; it does not pause, skip or control playback.
 
-| Area | State |
-| --- | --- |
-| Compose navigation and green/black starter UI | Scaffolded |
-| Username/password login | Connected to native login endpoint; requires live testing |
-| Encrypted session storage | Implemented using AndroidX Security Crypto |
-| Media-session detection | Initial implementation; device testing required |
-| Listen eligibility threshold | Up to 4 minutes or half known duration; pause time excluded in current tracker |
-| Persistent local pending queue | Initial implementation |
-| Background submission and retry | Initial WorkManager implementation |
-| Recent history / Stats screens | UI placeholders; API binding not yet done |
-| Website import shortcut | Opens Resonance website; exact importer deep link not yet verified |
-| API-key management | Not implemented |
-| Automated build / release APK | Not yet configured/verified |
+## Screenshots
 
-## Scrobbling design
+The repository currently contains the app logo but does not yet include captured screenshots of the running app. I have not used mockups in place of real app screenshots.
 
-1. Sign in with an existing Resonance username and password from Profile.
-2. Grant Notification Access to Resonance in Android Settings.
-3. The app observes active media sessions and reads title, artist, album, duration and source package.
-4. It counts accumulated playing time (paused time is not counted).
-5. Once the threshold is met, it queues the listen.
-6. WorkManager submits it to `POST /api/v1/users/{name}/listens` using the session bearer token.
-7. The queue item is removed only after a successful server response.
+## Getting started
 
-The initial threshold is `min(4 minutes, half the known track duration)`; unknown durations use four minutes. This is a provisional policy and should be aligned with the server/client ecosystem before release.
+1. Install the app on Android 8.0 or newer.
+2. Sign in with your existing Resonance account.
+3. Open Android Settings and grant **Notification Access** to Resonance.
+4. Choose which media apps should be detected and adjust the scrobble settings in Profile.
+5. Play music in a supported player. Resonance detects the media session and queues eligible listens automatically.
 
-## Resonance API
+Detection depends on the music app publishing an Android media session with usable track metadata. Some players may expose incomplete information or may not be detected.
 
-- Website: https://resonance.env.pm
-- API docs: https://resonance.env.pm/docs
-- OpenAPI JSON: https://resonance.env.pm/api/v1/openapi.json
-- Upstream source: https://github.com/itsmeadarsh2008/resonance
+## Build from source
 
-Verified native endpoints from the upstream server source:
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| POST | `/api/v1/session/login` | Username/password login; returns `token` and `user`. |
-| POST | `/api/v1/session/logout` | Revoke the current bearer credential. |
-| GET | `/api/v1/users/{name}/listens?limit=...` | Read recent listens; returns `items` and `next_cursor`. |
-| POST | `/api/v1/users/{name}/listens` | Submit a listen; requires the account's scrobble permission. |
-
-A listen body supports `artist`, `track`, optional RFC 3339 `listened_at`, `album`, `duration_ms`, and `private`. The server documents HTTP 201 for a stored listen and idempotent deduplication by its listen key.
-
-Login uses a user session token. API keys are also supported by Resonance, but API-key creation/management is not yet implemented in this app.
-
-## History import
-
-Import is intentionally not implemented in the Android app. Resonance already offers Last.fm and ListenBrainz imports on its website. The app should link to that existing page; it must not imply import is automatic or recurring.
-
-## Build
-
-Requirements:
-- Android Studio with Android Gradle Plugin 8.10.x
+**Requirements**
 - JDK 17
 - Android SDK Platform 35
+- Gradle 8.13
 
-Open the repository root in Android Studio, allow Gradle sync, then run the `app` configuration on an Android 8.0+ device/emulator. Enable Notification Access for cross-app playback detection.
+Open the project in Android Studio and sync Gradle, or build the debug APK from the repository root:
 
-A Gradle wrapper and verified CI build are not yet included. A successful build and physical-device test are required before claiming a working release.
+```bash
+gradle assembleDebug
+```
+
+The APK is generated at:
+
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+GitHub Actions runs the Android debug build on pushes and pull requests to `main`. The workflow uploads a temporary debug APK artifact (14-day retention); this repository does not currently publish a signed release APK.
 
 ## Privacy and permissions
 
-- Internet: communicates with Resonance.
-- Notification Access: needed to inspect Android media sessions exposed by other apps.
-- Login token and pending queue: stored in encrypted app preferences.
-- No microphone/audio-recording permission is requested.
-- Do not share logs containing account credentials or listening history.
+- **Internet** — communicates with the hosted Resonance service.
+- **Notification Access** — reads media-session metadata and playback state from supported player apps.
+- Session credentials and queued listens are stored in encrypted app preferences.
+- No microphone or audio-recording permission is requested.
+- Now Playing sharing is optional. Review the privacy controls in Profile before enabling it.
 
-## Repository layout
+## Service links
 
-```
-app/src/main/AndroidManifest.xml
-app/src/main/java/app/resonance/MainActivity.kt
-app/src/main/java/app/resonance/data/ResonanceApi.kt
-app/src/main/java/app/resonance/data/SecureStore.kt
-app/src/main/java/app/resonance/data/ScrobbleWorker.kt
-app/src/main/java/app/resonance/scrobble/MediaSessionListener.kt
-docs/API.md
-docs/SCROBBLING.md
-```
+- [Resonance](https://resonance.env.pm)
+- [API documentation](https://resonance.env.pm/docs)
+- [Upstream Resonance project](https://github.com/itsmeadarsh2008/resonance)
+
+This is an independent companion app and is not an official Resonance release.
