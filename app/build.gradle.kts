@@ -73,7 +73,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-tasks.matching { it.name == "preBuild" }.configureEach {
+tasks.matching { it.name == "preBuild" || it.name.startsWith("configureCMake") || it.name.startsWith("externalNativeBuild") }.configureEach {
     dependsOn(downloadDiscordSdk)
 }
 
