@@ -28,6 +28,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -485,9 +486,9 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    SectionTitle("FOR YOU")
-                    Text("Recommendations", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    SectionTitle("MADE FOR YOU")
+                    Text("Your next favourites", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Text(recommendationMeta, color = Muted, fontSize = 11.sp)
                 }
                 TextButton(enabled = username != null && !loadingRecommendations, onClick = { refreshKey++ }) {
@@ -500,37 +501,54 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         if (username == null) {
             item { EmptyState("Connect your account to get personal track recommendations.") }
         } else if (recommendations == null) {
-            item { EmptyState(recommendationError ?: "Loading recommendations…") }
+            item { EmptyState(recommendationError ?: "Finding your next favourites…") }
         } else if (recommendations!!.length() == 0) {
             item { EmptyState("Your recommendations will appear after Resonance has enough listening data.") }
         } else {
-            items(minOf(recommendations!!.length(), 8)) { index ->
-                val pick = recommendations?.optJSONObject(index)
-                if (pick != null) {
-                    val score = pick.optDouble("score", 0.0).coerceIn(0.0, 1.0)
-                    Column(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(13.dp)).padding(13.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+            item {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 1.dp, vertical = 2.dp)
+                ) {
+                    items(minOf(recommendations!!.length(), 10)) { index ->
+                        val pick = recommendations?.optJSONObject(index)
+                        if (pick != null) {
+                            val score = pick.optDouble("score", 0.0).coerceIn(0.0, 1.0)
                             val artistName = pick.optString("artist", "Unknown artist")
                             val trackName = pick.optString("track", "Unknown track")
-                            val artwork = artworkUrls[artistName + "|||" + trackName]
-                            Text((index + 1).toString().padStart(2, '0'), color = Muted, modifier = Modifier.width(24.dp))
-                            if (artwork != null) {
-                                AsyncImage(model = artwork, contentDescription = null, modifier = Modifier.size(48.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                            } else {
-                                Box(Modifier.size(48.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Default.MusicNote, null, tint = Green)
+                            val artwork = artworkUrls["$artistName|||$trackName"]
+                            Column(
+                                Modifier.width(164.dp).background(Surface, RoundedCornerShape(18.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+                                    .padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth().aspectRatio(1f)
+                                        .background(Color(0xFF24372C), RoundedCornerShape(13.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (artwork != null) {
+                                        AsyncImage(model = artwork, contentDescription = "Artwork for $trackName",
+                                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(13.dp)),
+                                            contentScale = ContentScale.Crop)
+                                    } else {
+                                        Icon(Icons.Default.MusicNote, null, tint = Green, modifier = Modifier.size(32.dp))
+                                    }
+                                }
+                                Text(trackName, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                                Text(artistName, color = Muted, fontSize = 11.sp, maxLines = 1)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Match", color = Muted, fontSize = 10.sp)
+                                    Spacer(Modifier.weight(1f))
+                                    Text(String.format(java.util.Locale.US, "%.0f%%", score * 100),
+                                        color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF29342D), RoundedCornerShape(4.dp))) {
+                                    Box(Modifier.fillMaxWidth(score.toFloat()).height(3.dp).background(Green, RoundedCornerShape(4.dp)))
                                 }
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(trackName, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                Text(artistName, color = Muted, fontSize = 12.sp, maxLines = 1)
-                            }
-                            Text(String.format(java.util.Locale.US, "%.3f", score), color = Muted, fontSize = 11.sp)
-                        }
-                        Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF29342D), RoundedCornerShape(4.dp))) {
-                            Box(Modifier.fillMaxWidth(score.toFloat()).height(4.dp).background(Green, RoundedCornerShape(4.dp)))
                         }
                     }
                 }
@@ -639,6 +657,7 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
     val topArtists = recap?.optJSONArray("top_artists")
     val topAlbums = recap?.optJSONArray("top_albums")
     val topTracks = recap?.optJSONArray("top_tracks")
+    val context = androidx.compose.ui.platform.LocalContext.current
     var statsArtwork by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(username, period, recap) {
         val token = store.token()
@@ -671,7 +690,32 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
         contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { PageHeader("Stats", "Explore your listening patterns.") }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    PageHeader("Stats", "A portrait of your listening.")
+                }
+                if (recap != null) {
+                    TextButton(onClick = {
+                        val data = recap ?: return@TextButton
+                        val summary = buildString {
+                            append("My Resonance listening stats · ").append(period.uppercase()).append("\n\n")
+                            append("Plays: ").append(data.optLong("total_plays", 0L)).append("\n")
+                            append("Listening: ").append(data.optLong("minutes", 0L)).append(" minutes\n")
+                            append("Artists: ").append(data.optLong("total_artists", 0L)).append("\n")
+                            append("Tracks: ").append(data.optLong("total_tracks", 0L)).append("\n")
+                            append("Current streak: ").append(data.optLong("streak_days", 0L)).append(" days")
+                        }
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, summary)
+                        context.startActivity(Intent.createChooser(send, "Share listening stats"))
+                    }) {
+                        Icon(Icons.Default.Share, null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Share")
+                    }
+                }
+            }
+        }
         item { FilterRow(labels, labels[periods.indexOf(period)]) { selected ->
             period = periods[labels.indexOf(selected)]
         } }
@@ -696,6 +740,7 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
                 }
             }
             item { ActivityHeatmap(recap?.optJSONObject("activity")) }
+            item { ListeningClock(recap?.optJSONArray("listening_clock")) }
             item { RankedSection("TOP ARTISTS", topArtists, "artist", statsArtwork) }
             item { RankedSection("TOP ALBUMS", topAlbums, "album", statsArtwork) }
             item { RankedSection("TOP TRACKS", topTracks, "track", statsArtwork) }
@@ -757,6 +802,54 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
                 }
             }
             Text("Less  ▪ ▪ ▪  More", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun ListeningClock(clock: org.json.JSONArray?) {
+    Column(
+        Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionTitle("LISTENING CLOCK")
+                Text("When you listen", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Icon(Icons.Default.Schedule, null, tint = Muted)
+        }
+        if (clock == null || clock.length() == 0) {
+            Text("Listening clock data isn't available for this period.", color = Muted, fontSize = 12.sp)
+        } else {
+            val maxCount = (0 until minOf(24, clock.length())).maxOfOrNull { hour ->
+                val days = clock.optJSONArray(hour)
+                (0..6).maxOfOrNull { day -> days?.optInt(day, 0) ?: 0 } ?: 0
+            }?.coerceAtLeast(1) ?: 1
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (hour in 0 until minOf(24, clock.length())) {
+                    val days = clock.optJSONArray(hour)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (day in 0..6) {
+                            val count = days?.optInt(day, 0) ?: 0
+                            val shade = when {
+                                count <= 0 -> Color(0xFF202923)
+                                count.toFloat() / maxCount >= 0.75f -> Color(0xFF14A756)
+                                count.toFloat() / maxCount >= 0.4f -> Color(0xFF0B7139)
+                                else -> Color(0xFF04411F)
+                            }
+                            Box(Modifier.weight(1f).fillMaxWidth().aspectRatio(1f)
+                                .background(shade, RoundedCornerShape(2.dp)))
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf("00", "06", "12", "18", "23").forEach {
+                    Text(it, color = Muted, fontSize = 9.sp)
+                }
+            }
+            Text("Monday to Sunday · brighter cells are busier hours", color = Muted, fontSize = 10.sp)
         }
     }
 }
