@@ -423,8 +423,6 @@ fun ProfileScreen(
             onDismiss = { showAccentSheet = false }
         )
     }
-        )
-    }
 
     if (showLogoutConfirm) {
         AlertDialog(
