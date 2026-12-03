@@ -880,7 +880,6 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
         }
         if (error != null && recap != null) item { Text(error ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
     }
-    }
 }
 
 
