@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <chrono>
+#include <cstdint>
 #include <mutex>
 #include <string>
 
@@ -59,7 +60,7 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
         activity.SetTimestamps(timestamps);
     }
 
-    client->UpdateRichPresence(activity, [](const discordpp::ClientResult&) {});
+    client->UpdateRichPresence(activity, [](discordpp::ClientResult) {});
 }
 
 extern "C" JNIEXPORT void JNICALL
