@@ -215,10 +215,14 @@ fun ProfileScreen(
                                     }
                                     val duration = if (current.isNull("duration_ms")) null
                                         else current.optLong("duration_ms").takeIf { it > 0L }
+                                    val artworkUrl = current.optString("discord_artwork").takeIf {
+                                        it.isNotBlank() && it != "null"
+                                    }
                                     DiscordRichPresence.update(
                                         current.optString("track"),
                                         current.optString("artist"),
                                         album,
+                                        artworkUrl,
                                         current.optBoolean("is_playing", false),
                                         current.optLong("position_ms", 0L),
                                         duration
