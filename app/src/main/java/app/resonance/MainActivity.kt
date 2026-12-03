@@ -296,6 +296,37 @@ private fun PageHeader(title: String, subtitle: String) {
     }
 }
 
+private suspend fun resolveArtworkBatch(
+    store: SecureStore,
+    username: String,
+    token: String,
+    targets: List<Triple<String, String?, String?>>
+): Map<String, String> {
+    val cached = store.cachedArtworkUrls(username)
+    val unique = targets.distinctBy { "${it.first}|||${it.second.orEmpty()}|||${it.third.orEmpty()}" }
+    val loaded = withContext(Dispatchers.IO) {
+        val semaphore = Semaphore(4)
+        coroutineScope {
+            unique.map { (artist, track, album) ->
+                async {
+                    semaphore.withPermit {
+                        val key = when {
+                            track != null -> "$artist|||${track}"
+                            album != null -> "$artist|||album:${album}"
+                            else -> "$artist|||artist"
+                        }
+                        if (cached.containsKey(key)) return@withPermit key to cached[key]
+                        val url = runCatching { ResonanceApi().artwork(token, artist, track, album) }.getOrNull()
+                        if (url.isNullOrBlank()) null else key to url
+                    }
+                }
+            }.awaitAll().filterNotNull().toMap()
+        }
+    }
+    store.saveArtworkUrls(username, loaded)
+    return cached + loaded
+}
+
 @Composable
 private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit) {
     var recent by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -444,7 +475,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
     }
 
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 240.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { PageHeader("Home", "Your music, remembered.") }
         item {
@@ -615,9 +646,37 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
     val topArtists = recap?.optJSONArray("top_artists")
     val topAlbums = recap?.optJSONArray("top_albums")
     val topTracks = recap?.optJSONArray("top_tracks")
+    var statsArtwork by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(username, period, recap) {
+        val token = store.token()
+        if (username == null || token.isNullOrBlank() || recap == null) {
+            statsArtwork = emptyMap()
+            return@LaunchedEffect
+        }
+        val targets = buildList {
+            fun addItems(array: org.json.JSONArray?, kind: String) {
+                if (array == null) return
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val artist = item.optString("artist")
+                    val album = item.optString("album").takeIf { it.isNotBlank() && it != "null" }
+                    val track = item.optString("track").takeIf { it.isNotBlank() && it != "null" }
+                    when (kind) {
+                        "artist" -> if (artist.isNotBlank()) add(Triple(artist, null, null))
+                        "album" -> if (artist.isNotBlank() && album != null) add(Triple(artist, null, album))
+                        else -> if (artist.isNotBlank() && track != null) add(Triple(artist, track, album))
+                    }
+                }
+            }
+            addItems(topArtists, "artist")
+            addItems(topAlbums, "album")
+            addItems(topTracks, "track")
+        }
+        statsArtwork = resolveArtworkBatch(store, username, token, targets)
+    }
 
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 240.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageHeader("Stats", "Explore your listening patterns.") }
         item { FilterRow(labels, labels[periods.indexOf(period)]) { selected ->
@@ -644,9 +703,9 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
                 }
             }
             item { ActivityHeatmap(recap?.optJSONObject("activity")) }
-            item { RankedSection("TOP ARTISTS", topArtists, "artist") }
-            item { RankedSection("TOP ALBUMS", topAlbums, "album") }
-            item { RankedSection("TOP TRACKS", topTracks, "track") }
+            item { RankedSection("TOP ARTISTS", topArtists, "artist", statsArtwork) }
+            item { RankedSection("TOP ALBUMS", topAlbums, "album", statsArtwork) }
+            item { RankedSection("TOP TRACKS", topTracks, "track", statsArtwork) }
             item {
                 SectionTitle("LISTENING INSIGHTS")
                 Spacer(Modifier.height(8.dp))
@@ -710,7 +769,7 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
 }
 
 @Composable
-private fun RankedSection(title: String, items: org.json.JSONArray?, key: String) {
+private fun RankedSection(title: String, items: org.json.JSONArray?, key: String, artworkUrls: Map<String, String>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(title)
         if (items == null || items.length() == 0) {
@@ -726,8 +785,25 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
                     }
                     val artist = item.optString("artist")
                     val plays = item.optLong("plays", 0L)
+                    val artKey = when (key) {
+                        "artist" -> "$name|||artist"
+                        "album" -> "$artist|||album:$name"
+                        else -> "$artist|||$name"
+                    }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text((index + 1).toString().padStart(2, '0'), color = Muted, modifier = Modifier.width(30.dp))
+                        val artwork = artworkUrls[artKey]
+                        if (artwork != null) {
+                            AsyncImage(model = artwork, contentDescription = "$name artwork",
+                                modifier = Modifier.size(42.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop)
+                            Spacer(Modifier.width(10.dp))
+                        } else {
+                            Box(Modifier.size(42.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.MusicNote, null, tint = Green, modifier = Modifier.size(19.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                        }
                         Column(Modifier.weight(1f)) {
                             Text(name.ifBlank { "Unknown" }, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             if (key != "artist" && artist.isNotBlank()) Text(artist, color = Muted, fontSize = 12.sp, maxLines = 1)
@@ -746,6 +822,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
     var listens by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var historyArtwork by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(username) {
         if (username == null) { listens = null; return@LaunchedEffect }
         store.cachedHistory(username)?.let { listens = it }
@@ -756,7 +833,25 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
             .onFailure { error = it.message ?: "Unable to refresh listening history" }
         loading = false
     }
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 240.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LaunchedEffect(username, listens) {
+        val token = store.token()
+        if (username == null || token.isNullOrBlank() || listens == null) {
+            historyArtwork = emptyMap()
+            return@LaunchedEffect
+        }
+        val targets = buildList {
+            val data = listens ?: return@buildList
+            for (i in 0 until data.length()) {
+                val item = data.optJSONObject(i) ?: continue
+                val artist = item.optString("artist")
+                val track = item.optString("track")
+                val album = item.optString("album").takeIf { it.isNotBlank() && it != "null" }
+                if (artist.isNotBlank() && track.isNotBlank()) add(Triple(artist, track, album))
+            }
+        }
+        historyArtwork = resolveArtworkBatch(store, username, token, targets)
+    }
+    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
@@ -765,7 +860,12 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         else { items(listens?.length() ?: 0) { index -> val item = listens?.optJSONObject(index); if (item != null) {
             val artist = item.optString("artist", "Unknown artist"); val track = item.optString("track", "Unknown track"); val album = item.optString("album"); val date = item.optString("listened_at").substringBefore("T")
             Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).background(Color(0xFF292929), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null, tint = Green) }
+                val art = historyArtwork["$artist|||${track}"]
+                Box(Modifier.size(46.dp).background(Color(0xFF292929), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                    if (art != null) AsyncImage(model = art, contentDescription = "$track artwork",
+                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Icon(Icons.Default.MusicNote, null, tint = Green)
+                }
                 Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(track, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1); Text(artist, color = Muted, fontSize = 13.sp, maxLines = 1)
                     if (album.isNotBlank() && album != "null") Text(album, color = Muted, fontSize = 11.sp) }
@@ -790,6 +890,16 @@ private fun ProfilePage(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var shareNowPlaying by remember(username) { mutableStateOf(store.shareNowPlaying()) }
+    var profileData by remember(username) { mutableStateOf<org.json.JSONObject?>(null) }
+    LaunchedEffect(username) {
+        profileData = null
+        val token = store.token()
+        if (username != null && !token.isNullOrBlank()) {
+            profileData = withContext(Dispatchers.IO) {
+                runCatching { ResonanceApi().userProfile(token, username) }.getOrNull()
+            }
+        }
+    }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     // Discover apps that advertise media playback/file handling, not every launcher app.
     // This keeps unrelated apps (weather, file managers, etc.) out of the source picker.
@@ -839,16 +949,22 @@ private fun ProfilePage(
     val savedMediaApps = store.selectedMediaPackages()
 
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 240.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageHeader("Profile", "Your Resonance account.") }
         item {
             Column(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(18.dp)).padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(68.dp).background(Color(0xFF1B3B2A), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Person, null, tint = Green, modifier = Modifier.size(34.dp))
+                Box(Modifier.size(76.dp).background(Color(0xFF1B3B2A), CircleShape), contentAlignment = Alignment.Center) {
+                    val avatar = profileData?.optString("avatar")?.takeIf { it.isNotBlank() && it != "null" }
+                    if (avatar != null) {
+                        AsyncImage(model = avatar, contentDescription = "Profile picture",
+                            modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                    } else {
+                        Icon(Icons.Default.Person, null, tint = Green, modifier = Modifier.size(38.dp))
+                    }
                 }
-                Text(username ?: "Not connected", fontWeight = FontWeight.SemiBold)
+                Text(profileData?.optString("display_name")?.takeIf { !it.isNullOrBlank() && it != "null" } ?: (username ?: "Not connected"), fontWeight = FontWeight.SemiBold)
                 Text(if (username == null) "Connect your Resonance account" else "Connected to Resonance",
                     color = Muted, fontSize = 13.sp)
                 if (username == null) {
