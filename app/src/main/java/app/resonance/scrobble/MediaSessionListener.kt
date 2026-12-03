@@ -193,6 +193,9 @@ class MediaSessionListener : NotificationListenerService() {
         } else {
             accumulateAndPause()
             handler.removeCallbacks(positionPoll)
+            if (state.state == PlaybackState.STATE_PAUSED) {
+                handler.postDelayed(positionPoll, TimeUnit.MINUTES.toMillis(3))
+            }
         }
     }
 
@@ -220,7 +223,7 @@ class MediaSessionListener : NotificationListenerService() {
     private val positionPoll = Runnable {
         val active = controller ?: return@Runnable
         val state = active.playbackState
-        if (state?.state == PlaybackState.STATE_PLAYING) observe(active)
+        if (state?.state == PlaybackState.STATE_PLAYING || state?.state == PlaybackState.STATE_PAUSED) observe(active)
     }
 
     private fun resolveArtwork(metadata: MediaMetadata): String {
