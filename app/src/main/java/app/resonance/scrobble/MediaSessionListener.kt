@@ -115,8 +115,10 @@ class MediaSessionListener : NotificationListenerService() {
             currentDurationMs = duration
             currentSource = active.packageName
             currentArtwork = resolveArtwork(metadata)
-            thresholdMs = duration?.let { minOf(TimeUnit.MINUTES.toMillis(4), it / 2) }
-                ?: TimeUnit.MINUTES.toMillis(4)
+            val thresholdPercent = SecureStore(applicationContext).scrobbleThresholdPercent()
+            thresholdMs = duration?.let {
+                minOf(TimeUnit.MINUTES.toMillis(4), (it * thresholdPercent / 100L).coerceAtLeast(1_000L))
+            } ?: TimeUnit.MINUTES.toMillis(4)
         }
 
         val position = estimatedPosition(state)
