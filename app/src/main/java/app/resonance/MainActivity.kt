@@ -59,7 +59,8 @@ import kotlinx.coroutines.sync.withPermit
 
 private val Bg = Color(0xFF000000)
 private val Surface = Color(0xFF101010)
-private val Green = Color(0xFF20C879)
+private val Green = Color(0xFF14A756)
+private val DeepGreen = Color(0xFF04411F)
 private val Muted = Color(0xFF929292)
 
 class MainActivity : ComponentActivity() {
@@ -90,7 +91,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Bg, surface = Surface, primary = Green,
                 onBackground = Color.White, onSurface = Color.White,
-                onSurfaceVariant = Color.White, onPrimary = Color(0xFF06140C)
+                onSurfaceVariant = Color.White, onPrimary = Color(0xFF04411F)
             )) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.material3.LocalContentColor provides Color.White
@@ -212,16 +213,16 @@ private fun ResonanceApp(
                 .hazeEffect(
                     state = hazeState,
                     style = HazeStyle(
-                        backgroundColor = Color(0xE60D0D0D),
+                        backgroundColor = Color(0xD90D0D0D),
                         blurRadius = 20.dp,
-                        tint = HazeTint(color = Color(0xFF17231C).copy(alpha = 0.24f)),
+                        tint = HazeTint(color = Color(0xFF17231C).copy(alpha = 0.22f)),
                         noiseFactor = 0f
                     )
                 )
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Color(0xC90D0D0D), RoundedCornerShape(28.dp))
+                    .background(Color(0xB80D0D0D), RoundedCornerShape(28.dp))
                     .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), RoundedCornerShape(28.dp))
                     .clip(RoundedCornerShape(28.dp))
                     .padding(8.dp),
@@ -272,7 +273,7 @@ private fun ResonanceApp(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(icons[index], contentDescription = label,
-                                tint = if (active) Color(0xFF06140C) else Muted,
+                                tint = if (active) Color(0xFF04411F) else Muted,
                                 modifier = Modifier.size(26.dp))
                         }
                     }
@@ -287,9 +288,14 @@ private fun ResonanceApp(
 private fun PageHeader(title: String, subtitle: String) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).background(Color(0xFF173C29), RoundedCornerShape(13.dp)),
+        Box(Modifier.size(42.dp).background(DeepGreen, RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center) {
-            Text("R", color = Green, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            AsyncImage(
+                model = "file:///android_asset/resonance-logo.svg",
+                contentDescription = "Resonance logo",
+                modifier = Modifier.size(30.dp),
+                contentScale = ContentScale.Fit
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -738,9 +744,9 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
                                 val count = weeks.optJSONArray(weekIndex)?.optInt(dayIndex, 0) ?: 0
                                 val shade = when {
                                     count <= 0 -> Color(0xFF26312A)
-                                    count.toFloat() / maxCount >= 0.75f -> Color(0xFF20C879)
-                                    count.toFloat() / maxCount >= 0.4f -> Color(0xFF168B55)
-                                    else -> Color(0xFF105D3A)
+                                    count.toFloat() / maxCount >= 0.75f -> Color(0xFF14A756)
+                                    count.toFloat() / maxCount >= 0.4f -> Color(0xFF0B7139)
+                                    else -> Color(0xFF04411F)
                                 }
                                 Box(Modifier.size(9.dp).background(shade, RoundedCornerShape(2.dp)))
                             }
