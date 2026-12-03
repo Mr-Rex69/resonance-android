@@ -46,7 +46,7 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
     discordpp::Activity activity;
     activity.SetName("Resonance");
     activity.SetType(discordpp::ActivityTypes::Listening);
-    activity.SetDetails("Resonating to " + title);
+    activity.SetDetails(title);
     std::string state = artist;
     if (playing == JNI_FALSE) state = "Paused • " + state;
     activity.SetState(state);
