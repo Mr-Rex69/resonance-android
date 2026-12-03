@@ -47,6 +47,24 @@ class MediaSessionListener : NotificationListenerService() {
     private var lastPublishedAtMs = 0L
     private var remotePresenceActive = false
     private val presenceExecutor = Executors.newSingleThreadExecutor()
+    private var discordPumpRunning = false
+    private val discordCallbackPump = object : Runnable {
+        override fun run() {
+            if (!SecureStore(applicationContext).shareDiscordRichPresence()) {
+                discordPumpRunning = false
+                return
+            }
+            DiscordRichPresence.pumpCallbacks()
+            handler.postDelayed(this, 100L)
+        }
+    }
+
+    private fun ensureDiscordCallbackPump() {
+        if (!discordPumpRunning) {
+            discordPumpRunning = true
+            handler.post(discordCallbackPump)
+        }
+    }
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) { observe(controller) }
@@ -234,14 +252,15 @@ class MediaSessionListener : NotificationListenerService() {
         val store = SecureStore(applicationContext)
         if (store.shareDiscordRichPresence()) {
             DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, isPlaying, position, currentDurationMs)
-            DiscordRichPresence.pumpCallbacks()
+            ensureDiscordCallbackPump()
         }
     }
 
     private fun clearNowPlaying() {
         publishPresence(false)
         DiscordRichPresence.clear()
-        DiscordRichPresence.pumpCallbacks()
+        handler.removeCallbacks(discordCallbackPump)
+        discordPumpRunning = false
         getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE).edit().remove("snapshot").apply()
     }
 
@@ -283,6 +302,7 @@ class MediaSessionListener : NotificationListenerService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        discordPumpRunning = false
         controller?.unregisterCallback(callback)
         super.onDestroy()
     }
