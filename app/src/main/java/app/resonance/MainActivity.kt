@@ -1021,8 +1021,7 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
             }
         }
     }
-    }
-}}
+}
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
