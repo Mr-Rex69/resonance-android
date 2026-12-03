@@ -28,7 +28,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.LazyColumn
@@ -228,6 +229,19 @@ private fun ResonanceApp(
         }
         profileLoading = false
     }
+    LaunchedEffect(accentKey) {
+        val packageManager = context.packageManager
+        AccentOption.all.forEach { option ->
+            val component = ComponentName(context, "app.resonance.Launcher${option.name}")
+            packageManager.setComponentEnabledSetting(
+                component,
+                if (option.key == accentKey) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP
+            )
+        }
+    }
+
     LaunchedEffect(context) {
         while (true) {
             val raw = context.getSharedPreferences(
@@ -242,7 +256,7 @@ private fun ResonanceApp(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().statusBarsPadding().hazeSource(hazeState)) {
+        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
             1 -> StatsScreen(
@@ -592,7 +606,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         modifier = modifier.fillMaxSize()
     ) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp),
+        contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { PageHeader("Home", "Your music, remembered.") }
         item {
