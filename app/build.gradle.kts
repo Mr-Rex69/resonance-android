@@ -1,8 +1,48 @@
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val discordSdkFile = layout.buildDirectory.file("generated/discord-sdk/discord_partner_sdk.aar")
+val downloadDiscordSdk by tasks.registering {
+    val outputFile = discordSdkFile
+    outputs.file(outputFile)
+    doLast {
+        val target = outputFile.get().asFile
+        if (target.exists()) {
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(target.readBytes()).joinToString("") { "%02x".format(it) }
+            if (digest == "ea4c080cc7c5ddeccab58f3bdf5682a3e18a7a84a815bb0f33609bfcafba3f99") {
+                return@doLast
+            }
+            target.delete()
+        }
+
+        target.parentFile.mkdirs()
+        val temporary = target.resolveSibling(target.name + ".download")
+        try {
+            URL("https://github.com/Mr-Rex69/resonance-android/releases/download/additional_info/discord_partner_sdk.aar")
+                .openStream().use { input -> temporary.outputStream().use(input::copyTo) }
+
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(temporary.readBytes()).joinToString("") { "%02x".format(it) }
+            check(digest == "ea4c080cc7c5ddeccab58f3bdf5682a3e18a7a84a815bb0f33609bfcafba3f99") {
+                "Discord Social SDK download checksum mismatch; refusing to use the file."
+            }
+            check(temporary.length() > 1_000_000L) {
+                "Discord Social SDK download is unexpectedly small."
+            }
+            temporary.renameTo(target)
+        } finally {
+            temporary.delete()
+        }
+    }
+}
+
 android {
     namespace = "app.resonance"
     compileSdk = 35
@@ -20,7 +60,13 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(downloadDiscordSdk)
+}
+
 dependencies {
+    implementation(files(discordSdkFile))
     implementation(platform("androidx.compose:compose-bom:2025.05.00"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.ui:ui")
