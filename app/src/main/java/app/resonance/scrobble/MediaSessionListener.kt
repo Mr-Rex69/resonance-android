@@ -83,6 +83,7 @@ class MediaSessionListener : NotificationListenerService() {
                 currentTitle,
                 currentArtist,
                 currentAlbum,
+                currentDiscordArtworkUrl,
                 state.state == PlaybackState.STATE_PLAYING,
                 estimatedPosition(state),
                 currentDurationMs
@@ -243,6 +244,37 @@ class MediaSessionListener : NotificationListenerService() {
             ?: ""
     }
 
+    private fun resolveDiscordArtworkAsync(artist: String, title: String, album: String?, trackKey: String) {
+        discordArtworkExecutor.execute {
+            val url = runCatching {
+                ResonanceApi().artwork(
+                    SecureStore(applicationContext).token().orEmpty(),
+                    artist,
+                    title,
+                    album
+                )
+            }.getOrNull().orEmpty()
+            if (url.isBlank()) return@execute
+            handler.post {
+                if (currentKey != trackKey) return@post
+                currentDiscordArtworkUrl = url
+                val active = controller ?: return@post
+                val state = active.playbackState ?: return@post
+                if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+                    DiscordRichPresence.update(
+                        currentTitle,
+                        currentArtist,
+                        currentAlbum,
+                        currentDiscordArtworkUrl,
+                        state.state == PlaybackState.STATE_PLAYING,
+                        estimatedPosition(state),
+                        currentDurationMs
+                    )
+                }
+            }
+        }
+    }
+
     private fun publishPresence(isPlaying: Boolean) {
         val store = SecureStore(applicationContext)
         val enabled = store.shareNowPlaying()
@@ -295,7 +327,7 @@ class MediaSessionListener : NotificationListenerService() {
         publishPresence(isPlaying)
         val store = SecureStore(applicationContext)
         if (store.shareDiscordRichPresence()) {
-            DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, isPlaying, position, currentDurationMs)
+            DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, currentDiscordArtworkUrl, isPlaying, position, currentDurationMs)
             ensureDiscordCallbackPump()
             ensureDiscordHeartbeat()
         }
