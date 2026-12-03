@@ -1,6 +1,8 @@
 package app.resonance.scrobble
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import com.discord.socialsdk.DiscordSocialSdkInit
 
 /** Discord Social SDK's unauthenticated Android RPC Rich Presence bridge. */
@@ -9,6 +11,23 @@ object DiscordRichPresence {
     @Volatile private var initialized = false
     private var lastKey = ""
     private var lastSentAt = 0L
+    private val callbackHandler = Handler(Looper.getMainLooper())
+    private var callbackPumpCycles = 0
+    private val callbackPump = object : Runnable {
+        override fun run() {
+            if (!initialized || callbackPumpCycles <= 0) return
+            runCatching { nativeRunCallbacks() }
+            callbackPumpCycles--
+            if (callbackPumpCycles > 0) callbackHandler.postDelayed(this, 100L)
+        }
+    }
+
+    @Synchronized
+    private fun scheduleCallbackPump() {
+        callbackPumpCycles = 20
+        callbackHandler.removeCallbacks(callbackPump)
+        callbackHandler.post(callbackPump)
+    }
 
     private external fun nativeInitialize()
     private external fun nativeUpdate(title: String, artist: String, album: String, playing: Boolean, positionMs: Long, durationMs: Long)
@@ -35,6 +54,7 @@ object DiscordRichPresence {
         if (key == lastKey && now - lastSentAt < HEARTBEAT_MS) return
         runCatching {
             nativeUpdate(title, artist, safeAlbum, playing, positionMs.coerceAtLeast(0L), durationMs ?: 0L)
+            scheduleCallbackPump()
             lastKey = key
             lastSentAt = now
         }
@@ -42,7 +62,7 @@ object DiscordRichPresence {
 
     @Synchronized
     fun clear() {
-        if (initialized) runCatching { nativeClear(); nativeRunCallbacks() }
+        if (initialized) runCatching { nativeClear(); scheduleCallbackPump() }
         lastKey = ""
         lastSentAt = 0L
     }
