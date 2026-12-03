@@ -311,31 +311,43 @@ private fun ResonanceApp(
 
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = if (floatingNavigationBarEnabled) 16.dp else 0.dp,
-                    vertical = if (floatingNavigationBarEnabled) 12.dp else 0.dp)
-                .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
+                .padding(
+                    horizontal = if (floatingNavigationBarEnabled) 16.dp else 0.dp,
+                    vertical = if (floatingNavigationBarEnabled) 12.dp else 0.dp
+                )
                 .then(
-                    if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            backgroundColor = Color(0xA60D0D0D),
-                            blurRadius = 22.dp,
-                            tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                            noiseFactor = 0f
+                    if (floatingNavigationBarEnabled) {
+                        Modifier.clip(RoundedCornerShape(28.dp)).then(
+                            if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
+                                state = hazeState,
+                                style = HazeStyle(
+                                    backgroundColor = Color(0xA60D0D0D),
+                                    blurRadius = 22.dp,
+                                    tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                    noiseFactor = 0f
+                                )
+                            ) else Modifier.background(Color(0xF20D0D0D))
                         )
-                    ) else Modifier.background(Color(0xF20D0D0D))
+                    } else Modifier
                 )
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(
-                        if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
-                        RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp)
-                    )
-                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                        RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
-                    .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
-                    .padding(8.dp),
+                    .then(
+                        if (floatingNavigationBarEnabled) {
+                            Modifier
+                                .background(
+                                    if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
+                                    RoundedCornerShape(28.dp)
+                                )
+                                .border(
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
+                                    RoundedCornerShape(28.dp)
+                                )
+                                .clip(RoundedCornerShape(28.dp))
+                                .padding(8.dp)
+                        } else Modifier
+                    ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
             if (floatingNowPlaying != null) {
