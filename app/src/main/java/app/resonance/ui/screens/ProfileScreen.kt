@@ -199,7 +199,33 @@ fun ProfileScreen(
                         onCheckedChange = { enabled ->
                             shareDiscordPresence = enabled
                             store.setShareDiscordRichPresence(enabled)
-                            if (!enabled) DiscordRichPresence.clear()
+                            if (!enabled) {
+                                DiscordRichPresence.clear()
+                            } else {
+                                val snapshot = context.getSharedPreferences(
+                                    "resonance_now_playing",
+                                    android.content.Context.MODE_PRIVATE
+                                ).getString("snapshot", null)
+                                val current = snapshot?.let {
+                                    runCatching { org.json.JSONObject(it) }.getOrNull()
+                                }
+                                if (current != null) {
+                                    val album = current.optString("album").takeIf {
+                                        it.isNotBlank() && it != "null"
+                                    }
+                                    val duration = if (current.isNull("duration_ms")) null
+                                        else current.optLong("duration_ms").takeIf { it > 0L }
+                                    DiscordRichPresence.update(
+                                        current.optString("track"),
+                                        current.optString("artist"),
+                                        album,
+                                        current.optBoolean("is_playing", false),
+                                        current.optLong("position_ms", 0L),
+                                        duration
+                                    )
+                                    DiscordRichPresence.pumpCallbacks()
+                                }
+                            }
                         }
                     )
                 }
