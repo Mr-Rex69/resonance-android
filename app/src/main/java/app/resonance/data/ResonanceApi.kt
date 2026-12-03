@@ -132,12 +132,20 @@ class ResonanceApi(
         }.joinToString("&")
         val fromResonance = runCatching {
             val result = getJson(token, "/api/v1/metadata/artwork?$query")
-            val nested = result.optJSONObject("data") ?: result.optJSONObject("artwork")
-            listOf("cover", "cover_url", "coverUrl", "artwork_url", "artworkUrl", "url", "image")
-                .firstNotNullOfOrNull { key ->
-                    (result.opt(key) as? String)?.takeIf { it.startsWith("http", true) && it != "null" }
-                        ?: (nested?.opt(key) as? String)?.takeIf { it.startsWith("http", true) && it != "null" }
-                }
+            fun artworkUrl(value: Any?): String? = when (value) {
+                is JSONObject -> value.optString("url").takeIf { it.startsWith("http", true) && it != "null" }
+                is String -> value.takeIf { it.startsWith("http", true) && it != "null" }
+                else -> null
+            }
+            val cover = artworkUrl(result.opt("cover"))
+                ?: artworkUrl(result.opt("cover_url"))
+                ?: artworkUrl(result.opt("coverUrl"))
+            val artistImage = artworkUrl(result.opt("artist_image"))
+                ?: artworkUrl(result.opt("artistImage"))
+            // Artist-only queries are used by Stats and need the artist portrait.
+            // Track/album queries should prefer the actual cover art.
+            if (track.isNullOrBlank() && album.isNullOrBlank()) artistImage ?: cover
+            else cover ?: artistImage
         }.getOrNull()
         if (!fromResonance.isNullOrBlank()) return fromResonance
         return runCatching {
