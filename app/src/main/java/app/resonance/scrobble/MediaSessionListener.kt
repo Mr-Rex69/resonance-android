@@ -48,6 +48,7 @@ class MediaSessionListener : NotificationListenerService() {
     private var remotePresenceActive = false
     private val presenceExecutor = Executors.newSingleThreadExecutor()
     private var discordPumpRunning = false
+    private var discordHeartbeatRunning = false
     private val discordCallbackPump = object : Runnable {
         override fun run() {
             if (!SecureStore(applicationContext).shareDiscordRichPresence()) {
@@ -63,6 +64,37 @@ class MediaSessionListener : NotificationListenerService() {
         if (!discordPumpRunning) {
             discordPumpRunning = true
             handler.post(discordCallbackPump)
+        }
+    }
+
+    private val discordHeartbeat = object : Runnable {
+        override fun run() {
+            if (!SecureStore(applicationContext).shareDiscordRichPresence()) {
+                discordHeartbeatRunning = false
+                return
+            }
+            val active = controller
+            val state = active?.playbackState
+            if (active == null || state == null) {
+                discordHeartbeatRunning = false
+                return
+            }
+            DiscordRichPresence.update(
+                currentTitle,
+                currentArtist,
+                currentAlbum,
+                state.state == PlaybackState.STATE_PLAYING,
+                estimatedPosition(state),
+                currentDurationMs
+            )
+            handler.postDelayed(this, TimeUnit.MINUTES.toMillis(3))
+        }
+    }
+
+    private fun ensureDiscordHeartbeat() {
+        if (!discordHeartbeatRunning) {
+            discordHeartbeatRunning = true
+            handler.postDelayed(discordHeartbeat, TimeUnit.MINUTES.toMillis(3))
         }
     }
 
@@ -138,6 +170,15 @@ class MediaSessionListener : NotificationListenerService() {
             thresholdMs = duration?.let {
                 minOf(TimeUnit.MINUTES.toMillis(4), (it * thresholdPercent / 100L).coerceAtLeast(1_000L))
             } ?: TimeUnit.MINUTES.toMillis(4)
+        }
+
+        if (state.state == PlaybackState.STATE_STOPPED ||
+            state.state == PlaybackState.STATE_NONE ||
+            state.state == PlaybackState.STATE_ERROR) {
+            accumulateAndPause()
+            handler.removeCallbacks(positionPoll)
+            clearNowPlaying()
+            return
         }
 
         val position = estimatedPosition(state)
@@ -253,6 +294,7 @@ class MediaSessionListener : NotificationListenerService() {
         if (store.shareDiscordRichPresence()) {
             DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, isPlaying, position, currentDurationMs)
             ensureDiscordCallbackPump()
+            ensureDiscordHeartbeat()
         }
     }
 
@@ -260,7 +302,9 @@ class MediaSessionListener : NotificationListenerService() {
         publishPresence(false)
         DiscordRichPresence.clear()
         handler.removeCallbacks(discordCallbackPump)
+        handler.removeCallbacks(discordHeartbeat)
         discordPumpRunning = false
+        discordHeartbeatRunning = false
         getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE).edit().remove("snapshot").apply()
     }
 
@@ -303,6 +347,7 @@ class MediaSessionListener : NotificationListenerService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         discordPumpRunning = false
+        discordHeartbeatRunning = false
         controller?.unregisterCallback(callback)
         super.onDestroy()
     }
