@@ -16,12 +16,32 @@ class SecureStore(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
 
-    fun saveSession(token: String, username: String) {
-        prefs.edit().putString("token", token).putString("username", username).apply()
+    fun saveSession(token: String, username: String, displayName: String? = null, avatar: String? = null) {
+        prefs.edit().putString("token", token).putString("username", username)
+            .putString("display_name", displayName).putString("avatar", avatar).apply()
     }
     fun token(): String? = prefs.getString("token", null)
     fun username(): String? = prefs.getString("username", null)
-    fun clearSession() { prefs.edit().remove("token").remove("username").apply() }
+    fun displayName(): String? = prefs.getString("display_name", null)
+    fun avatar(): String? = prefs.getString("avatar", null)
+    fun updateIdentity(displayName: String?, avatar: String?) {
+        prefs.edit().putString("display_name", displayName).putString("avatar", avatar).apply()
+    }
+    fun accentKey(): String? = prefs.getString("accent_key", "emerald")
+    fun setAccentKey(key: String) { prefs.edit().putString("accent_key", key).apply() }
+    fun themeModeKey(): String? = prefs.getString("theme_mode", "dark")
+    fun setThemeModeKey(key: String) { prefs.edit().putString("theme_mode", key).apply() }
+    fun floatingNavigationBarEnabled(): Boolean = prefs.getBoolean("floating_nav_enabled", true)
+    fun setFloatingNavigationBarEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("floating_nav_enabled", enabled).apply()
+    }
+    fun floatingNavigationBarBlurEnabled(): Boolean = prefs.getBoolean("floating_nav_blur_enabled", true)
+    fun setFloatingNavigationBarBlurEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("floating_nav_blur_enabled", enabled).apply()
+    }
+    fun clearSession() {
+        prefs.edit().remove("token").remove("username").remove("display_name").remove("avatar").apply()
+    }
 
     /** Live listening presence is opt-in and scoped to the signed-in account. */
     fun shareNowPlaying(): Boolean {
