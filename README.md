@@ -25,6 +25,9 @@
 - **Profile** — account details, media-app selection, scrobble settings, privacy controls and pending upload count.
 - **Personalisation** — dark/light theme options, multiple accent colours and a floating navigation dock with optional blur.
 - **Now Playing sharing** — optional presence sharing with the Resonance service; disabled unless you enable it.
+- <p align="center">
+  <img src="https://resonance.env.pm/user/ado/playback.svg" alt="now playing" width="112" />
+</p>
 - **No playback controls** — Resonance observes your music apps; it does not pause, skip or control playback.
 
 ## Screenshots
