@@ -37,6 +37,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -66,6 +69,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+
+val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 @Composable
 fun BrandMark(
@@ -117,14 +122,15 @@ fun SectionHeader(
     action: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
+        modifier.fillMaxWidth().then(LocalResonanceHazeState.current?.let { Modifier.hazeSource(it) } ?: Modifier).padding(top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
             )
             if (!supporting.isNullOrBlank()) {
                 Text(
@@ -616,7 +622,7 @@ fun DestinationTitle(
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
+        modifier.fillMaxWidth().then(LocalResonanceHazeState.current?.let { Modifier.hazeSource(it) } ?: Modifier).padding(top = 10.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -634,11 +640,16 @@ fun DestinationTitle(
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineLarge)
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier
+            )
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
             )
         }
         trailing?.invoke()

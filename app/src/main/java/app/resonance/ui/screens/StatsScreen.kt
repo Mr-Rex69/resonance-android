@@ -57,9 +57,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
 import app.resonance.ui.components.DestinationTitle
+import app.resonance.ui.components.ArtworkImage
 import app.resonance.ui.components.EmptyState
 import app.resonance.ui.components.Eyebrow
 import app.resonance.ui.components.InlineMessage
@@ -76,6 +79,9 @@ import app.resonance.ui.share.shareStatsCard
 import app.resonance.ui.theme.Amber
 import app.resonance.ui.theme.LocalResonanceDarkTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -99,6 +105,7 @@ fun StatsScreen(
     username: String?,
     serverHost: String,
     floatingBarBottomPadding: Dp,
+    hazeState: HazeState,
     onRequestLogin: () -> Unit
 ) {
     var period by rememberSaveable { mutableStateOf("month") }
@@ -109,6 +116,7 @@ fun StatsScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var sharing by remember { mutableStateOf(false) }
     var shareError by remember { mutableStateOf<String?>(null) }
+    var artworkUrls by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accentColor = MaterialTheme.colorScheme.primary
@@ -177,13 +185,45 @@ fun StatsScreen(
         refreshing = false
     }
 
+    LaunchedEffect(username, period, recap?.toString()) {
+        val data = recap ?: return@LaunchedEffect
+        val token = store.token() ?: return@LaunchedEffect
+        val targets = buildList {
+            fun addItems(array: JSONArray?, kind: String) {
+                if (array == null) return
+                for (i in 0 until minOf(5, array.length())) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val artist = item.optString("artist").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                    val title = when (kind) { "artist" -> artist; "album" -> item.optString("album"); else -> item.optString("track") }.takeIf { it.isNotBlank() && it != "null" } ?: continue
+                    val track = if (kind == "track") title else null
+                    val album = if (kind == "album") title else item.optString("album").takeIf { it.isNotBlank() && it != "null" }
+                    add(Triple("$kind|$artist|$title", artist, Triple(track, album, kind)))
+                }
+            }
+            addItems(data.optJSONArray("top_artists"), "artist")
+            addItems(data.optJSONArray("top_tracks"), "track")
+            addItems(data.optJSONArray("top_albums"), "album")
+        }
+        val resolved = withContext(Dispatchers.IO) {
+            coroutineScope {
+                targets.map { (key, artist, query) ->
+                    async {
+                        val (track, album, _) = query
+                        val url = runCatching { ResonanceApi().artwork(token, artist, track, album) }.getOrNull()
+                        if (url.isNullOrBlank()) null else key to url
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+        }
+        artworkUrls = resolved
+    }
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = retry,
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hazeSource(hazeState),
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
@@ -290,7 +330,7 @@ fun StatsScreen(
                                     supporting = "Top ${minOf(5, topArtists.length())} · ${periodLabel(period)}"
                                 )
                             }
-                            item { RankedCard(topArtists, "artist") }
+                            item { RankedCard(topArtists, "artist", artworkUrls) }
                         }
                         if (topTracks != null && topTracks.length() > 0) {
                             item {
@@ -299,7 +339,7 @@ fun StatsScreen(
                                     supporting = "Top ${minOf(5, topTracks.length())} · ${periodLabel(period)}"
                                 )
                             }
-                            item { RankedCard(topTracks, "track") }
+                            item { RankedCard(topTracks, "track", artworkUrls) }
                         }
                         if (topAlbums != null && topAlbums.length() > 0) {
                             item {
@@ -308,7 +348,7 @@ fun StatsScreen(
                                     supporting = "Top ${minOf(5, topAlbums.length())} · ${periodLabel(period)}"
                                 )
                             }
-                            item { RankedCard(topAlbums, "album") }
+                            item { RankedCard(topAlbums, "album", artworkUrls) }
                         }
                     }
                 }
@@ -621,7 +661,7 @@ private fun ListeningClockCard(clock: JSONArray?) {
 }
 
 @Composable
-private fun RankedCard(items: JSONArray, kind: String) {
+private fun RankedCard(items: JSONArray, kind: String, artworkUrls: Map<String, String>) {
     val count = minOf(5, items.length())
     var max = 1L
     for (index in 0 until count) {
@@ -652,8 +692,11 @@ private fun RankedCard(items: JSONArray, kind: String) {
                 Modifier.fillMaxWidth().padding(vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val artworkKey = "$kind|${item.optString("artist")}|$title"
+                ArtworkImage(model = artworkUrls[artworkKey], contentDescription = "$title artwork", modifier = Modifier.size(42.dp), cornerRadius = 9.dp)
+                Spacer(Modifier.width(10.dp))
                 RankBadge(index + 1)
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

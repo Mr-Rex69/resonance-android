@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import app.resonance.data.ScrobbleWorker
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
+import app.resonance.scrobble.DiscordRichPresence
 import org.json.JSONObject
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -42,10 +43,63 @@ class MediaSessionListener : NotificationListenerService() {
     private var currentSource = ""
     private var lastPlaybackPositionMs = -1L
     private var currentArtwork = ""
+    private var currentDiscordArtworkUrl = ""
     private var lastPublishedKey: String? = null
     private var lastPublishedAtMs = 0L
     private var remotePresenceActive = false
     private val presenceExecutor = Executors.newSingleThreadExecutor()
+    private val discordArtworkExecutor = Executors.newSingleThreadExecutor()
+    private var discordPumpRunning = false
+    private var discordHeartbeatRunning = false
+    private val discordCallbackPump = object : Runnable {
+        override fun run() {
+            if (!SecureStore(applicationContext).shareDiscordRichPresence()) {
+                discordPumpRunning = false
+                return
+            }
+            DiscordRichPresence.pumpCallbacks()
+            handler.postDelayed(this, 100L)
+        }
+    }
+
+    private fun ensureDiscordCallbackPump() {
+        if (!discordPumpRunning) {
+            discordPumpRunning = true
+            handler.post(discordCallbackPump)
+        }
+    }
+
+    private val discordHeartbeat = object : Runnable {
+        override fun run() {
+            if (!SecureStore(applicationContext).shareDiscordRichPresence()) {
+                discordHeartbeatRunning = false
+                return
+            }
+            val active = controller
+            val state = active?.playbackState
+            if (active == null || state == null) {
+                discordHeartbeatRunning = false
+                return
+            }
+            DiscordRichPresence.update(
+                currentTitle,
+                currentArtist,
+                currentAlbum,
+                currentDiscordArtworkUrl,
+                state.state == PlaybackState.STATE_PLAYING,
+                estimatedPosition(state),
+                currentDurationMs
+            )
+            handler.postDelayed(this, TimeUnit.MINUTES.toMillis(3))
+        }
+    }
+
+    private fun ensureDiscordHeartbeat() {
+        if (!discordHeartbeatRunning) {
+            discordHeartbeatRunning = true
+            handler.postDelayed(discordHeartbeat, TimeUnit.MINUTES.toMillis(3))
+        }
+    }
 
     private val callback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) { observe(controller) }
@@ -115,10 +169,23 @@ class MediaSessionListener : NotificationListenerService() {
             currentDurationMs = duration
             currentSource = active.packageName
             currentArtwork = resolveArtwork(metadata)
+            currentDiscordArtworkUrl = ""
+            if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+                resolveDiscordArtworkAsync(artist, title, currentAlbum, key)
+            }
             val thresholdPercent = SecureStore(applicationContext).scrobbleThresholdPercent()
             thresholdMs = duration?.let {
                 minOf(TimeUnit.MINUTES.toMillis(4), (it * thresholdPercent / 100L).coerceAtLeast(1_000L))
             } ?: TimeUnit.MINUTES.toMillis(4)
+        }
+
+        if (state.state == PlaybackState.STATE_STOPPED ||
+            state.state == PlaybackState.STATE_NONE ||
+            state.state == PlaybackState.STATE_ERROR) {
+            accumulateAndPause()
+            handler.removeCallbacks(positionPoll)
+            clearNowPlaying()
+            return
         }
 
         val position = estimatedPosition(state)
@@ -133,6 +200,9 @@ class MediaSessionListener : NotificationListenerService() {
         } else {
             accumulateAndPause()
             handler.removeCallbacks(positionPoll)
+            if (state.state == PlaybackState.STATE_PAUSED) {
+                handler.postDelayed(positionPoll, TimeUnit.MINUTES.toMillis(3))
+            }
         }
     }
 
@@ -160,7 +230,7 @@ class MediaSessionListener : NotificationListenerService() {
     private val positionPoll = Runnable {
         val active = controller ?: return@Runnable
         val state = active.playbackState
-        if (state?.state == PlaybackState.STATE_PLAYING) observe(active)
+        if (state?.state == PlaybackState.STATE_PLAYING || state?.state == PlaybackState.STATE_PAUSED) observe(active)
     }
 
     private fun resolveArtwork(metadata: MediaMetadata): String {
@@ -178,6 +248,43 @@ class MediaSessionListener : NotificationListenerService() {
             ?: metadata.getString(MediaMetadata.METADATA_KEY_ART_URI)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
             ?: ""
+    }
+
+    private fun resolveDiscordArtworkAsync(artist: String, title: String, album: String?, trackKey: String) {
+        discordArtworkExecutor.execute {
+            val url = runCatching {
+                ResonanceApi().artwork(
+                    SecureStore(applicationContext).token().orEmpty(),
+                    artist,
+                    title,
+                    album
+                )
+            }.getOrNull().orEmpty()
+            if (url.isBlank()) return@execute
+            handler.post {
+                if (currentKey != trackKey) return@post
+                currentDiscordArtworkUrl = url
+                getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE).edit()
+                    .putString("snapshot", getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE)
+                        .getString("snapshot", null)?.let { raw ->
+                            runCatching { JSONObject(raw).put("discord_artwork", url).toString() }.getOrNull()
+                        })
+                    .apply()
+                val active = controller ?: return@post
+                val state = active.playbackState ?: return@post
+                if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+                    DiscordRichPresence.update(
+                        currentTitle,
+                        currentArtist,
+                        currentAlbum,
+                        currentDiscordArtworkUrl,
+                        state.state == PlaybackState.STATE_PLAYING,
+                        estimatedPosition(state),
+                        currentDurationMs
+                    )
+                }
+            }
+        }
     }
 
     private fun publishPresence(isPlaying: Boolean) {
@@ -223,6 +330,7 @@ class MediaSessionListener : NotificationListenerService() {
             .put("track", currentTitle)
             .put("album", currentAlbum ?: JSONObject.NULL)
             .put("artwork", currentArtwork)
+            .put("discord_artwork", currentDiscordArtworkUrl)
             .put("duration_ms", currentDurationMs ?: JSONObject.NULL)
             .put("position_ms", position)
             .put("is_playing", isPlaying)
@@ -230,10 +338,21 @@ class MediaSessionListener : NotificationListenerService() {
             .put("updated_at", System.currentTimeMillis())
             .toString()).apply()
         publishPresence(isPlaying)
+        val store = SecureStore(applicationContext)
+        if (store.shareDiscordRichPresence()) {
+            DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, currentDiscordArtworkUrl, isPlaying, position, currentDurationMs)
+            ensureDiscordCallbackPump()
+            ensureDiscordHeartbeat()
+        }
     }
 
     private fun clearNowPlaying() {
         publishPresence(false)
+        DiscordRichPresence.clear()
+        handler.removeCallbacks(discordCallbackPump)
+        handler.removeCallbacks(discordHeartbeat)
+        discordPumpRunning = false
+        discordHeartbeatRunning = false
         getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE).edit().remove("snapshot").apply()
     }
 
@@ -275,6 +394,9 @@ class MediaSessionListener : NotificationListenerService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        discordArtworkExecutor.shutdownNow()
+        discordPumpRunning = false
+        discordHeartbeatRunning = false
         controller?.unregisterCallback(callback)
         super.onDestroy()
     }

@@ -83,9 +83,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.unit.dp
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
+import app.resonance.scrobble.DiscordRichPresence
 import app.resonance.ui.components.Avatar
 import app.resonance.ui.components.BrandMark
 import app.resonance.ui.components.DestinationTitle
@@ -123,6 +126,7 @@ fun ProfileScreen(
     floatingNavigationBarBlurEnabled: Boolean,
     onFloatingNavigationBarBlurChange: (Boolean) -> Unit,
     floatingBarBottomPadding: Dp,
+    hazeState: HazeState,
     serverUrl: String,
     onEnableDetection: () -> Unit,
     onOpenWebsite: () -> Unit,
@@ -132,6 +136,7 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     var shareNowPlaying by remember(username) { mutableStateOf(store.shareNowPlaying()) }
+    var shareDiscordPresence by remember { mutableStateOf(store.shareDiscordRichPresence()) }
     var scrobbleThresholdPercent by remember(username) {
         mutableStateOf(store.scrobbleThresholdPercent())
     }
@@ -171,7 +176,7 @@ fun ProfileScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hazeSource(hazeState),
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
@@ -185,6 +190,49 @@ fun ProfileScreen(
                     title = "Profile",
                     subtitle = if (username == null) "Connect your listening life." else "Your Resonance account."
                 )
+            }
+            item { SectionHeader("Integrations") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        icon = Icons.Rounded.Share,
+                        title = "Discord Rich Presence",
+                        subtitle = "Show your current track on Discord. Requires the Discord Android app installed and signed in. Off by default.",
+                        checked = shareDiscordPresence,
+                        onCheckedChange = { enabled ->
+                            shareDiscordPresence = enabled
+                            store.setShareDiscordRichPresence(enabled)
+                            if (!enabled) {
+                                DiscordRichPresence.clear()
+                            } else {
+                                val snapshot = context.getSharedPreferences(
+                                    "resonance_now_playing",
+                                    android.content.Context.MODE_PRIVATE
+                                ).getString("snapshot", null)
+                                val current = snapshot?.let {
+                                    runCatching { org.json.JSONObject(it) }.getOrNull()
+                                }
+                                if (current != null) {
+                                    val duration = if (current.isNull("duration_ms")) null
+                                        else current.optLong("duration_ms").takeIf { it > 0L }
+                                    val artworkUrl = current.optString("discord_artwork").takeIf {
+                                        it.isNotBlank() && it != "null"
+                                    }
+                                    DiscordRichPresence.update(
+                                        current.optString("track"),
+                                        current.optString("artist"),
+                                        "",
+                                        artworkUrl,
+                                        current.optBoolean("is_playing", false),
+                                        current.optLong("position_ms", 0L),
+                                        duration
+                                    )
+                                    DiscordRichPresence.pumpCallbacks()
+                                }
+                            }
+                        }
+                    )
+                }
             }
 
             if (profileLoading && profile != null) {

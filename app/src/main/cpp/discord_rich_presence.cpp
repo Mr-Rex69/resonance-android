@@ -1,0 +1,86 @@
+#include <jni.h>
+#define DISCORDPP_IMPLEMENTATION
+#include "discordpp.h"
+
+#include <memory>
+#include <chrono>
+#include <cstdint>
+#include <mutex>
+#include <string>
+
+namespace {
+std::shared_ptr<discordpp::Client> client;
+std::mutex clientMutex;
+constexpr uint64_t kApplicationId = 1342720574794764409ULL;
+
+std::string fromJava(JNIEnv* env, jstring value) {
+    if (value == nullptr) return {};
+    const char* chars = env->GetStringUTFChars(value, nullptr);
+    if (chars == nullptr) return {};
+    std::string result(chars);
+    env->ReleaseStringUTFChars(value, chars);
+    return result;
+}
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_app_resonance_scrobble_DiscordRichPresence_nativeInitialize(
+    JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(clientMutex);
+    if (!client) client = std::make_shared<discordpp::Client>();
+    client->SetApplicationId(kApplicationId);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
+    JNIEnv* env, jobject, jstring titleValue, jstring artistValue, jstring albumValue, jstring artworkValue, jboolean playing, jlong positionMs, jlong durationMs) {
+    const std::string title = fromJava(env, titleValue);
+    const std::string artist = fromJava(env, artistValue);
+    const std::string album = fromJava(env, albumValue);
+    const std::string artworkUrl = fromJava(env, artworkValue);
+    if (title.empty() || artist.empty()) return;
+
+    std::lock_guard<std::mutex> lock(clientMutex);
+    if (!client) return;
+
+    discordpp::Activity activity;
+    activity.SetName("Resonance");
+    activity.SetType(discordpp::ActivityTypes::Listening);
+    activity.SetDetails(title);
+    std::string state = artist;
+    if (playing == JNI_FALSE) state = "Paused • " + state;
+    activity.SetState(state);
+    if (!artworkUrl.empty() && artworkUrl.size() <= 300 &&
+        (artworkUrl.rfind("https://", 0) == 0 || artworkUrl.rfind("http://", 0) == 0)) {
+        discordpp::ActivityAssets assets;
+        assets.SetLargeImage(artworkUrl);
+        assets.SetLargeText(album.empty() ? title : album);
+        activity.SetAssets(assets);
+    }
+    if (playing == JNI_TRUE && durationMs > 0) {
+        const uint64_t now = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count());
+        const uint64_t start = now - static_cast<uint64_t>(positionMs);
+        discordpp::ActivityTimestamps timestamps;
+        timestamps.SetStart(start);
+        timestamps.SetEnd(start + static_cast<uint64_t>(durationMs));
+        activity.SetTimestamps(timestamps);
+    }
+
+    client->UpdateRichPresence(activity, [](discordpp::ClientResult) {});
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_app_resonance_scrobble_DiscordRichPresence_nativeClear(
+    JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(clientMutex);
+    if (client) client->ClearRichPresence();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_app_resonance_scrobble_DiscordRichPresence_nativeRunCallbacks(
+    JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(clientMutex);
+    if (client) discordpp::RunCallbacks();
+}

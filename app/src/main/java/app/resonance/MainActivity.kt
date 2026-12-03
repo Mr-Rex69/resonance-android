@@ -41,6 +41,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalContentColor
+import app.resonance.ui.components.DestinationTitle
+import app.resonance.ui.components.LocalResonanceHazeState
 import app.resonance.ui.screens.ProfileScreen
 import app.resonance.ui.screens.StatsScreen
 import app.resonance.ui.theme.AccentOption
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
+import app.resonance.scrobble.DiscordRichPresence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -84,11 +87,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        DiscordRichPresence.initialize(this)
         updateDetectionAccess()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DiscordRichPresence.initialize(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
@@ -233,6 +238,7 @@ private fun ResonanceApp(
     // Android launchers may terminate the activity while component states change.
 
     LaunchedEffect(context) {
+        var lastVisibleKey: String? = null
         while (true) {
             val raw = context.getSharedPreferences(
                 app.resonance.scrobble.MediaSessionListener.NOW_PLAYING_PREFS,
@@ -240,23 +246,38 @@ private fun ResonanceApp(
             ).getString("snapshot", null)
             val parsed = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             val age = parsed?.optLong("updated_at", 0L)?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
-            floatingNowPlaying = parsed?.takeIf { age in 0..8_000L }
+            val visible = parsed?.takeIf { age in 0..8_000L }
+            val visibleKey = visible?.let {
+                listOf(
+                    it.optString("track"),
+                    it.optString("artist"),
+                    it.optString("album"),
+                    it.optString("artwork"),
+                    it.optBoolean("is_playing").toString()
+                ).joinToString("|")
+            }
+            if (visibleKey != lastVisibleKey) {
+                floatingNowPlaying = visible
+                lastVisibleKey = visibleKey
+            }
             delay(1_000L)
         }
     }
 
+    CompositionLocalProvider(LocalResonanceHazeState provides hazeState) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+        Box(Modifier.fillMaxSize()) {
         when (selected) {
-            0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
+            0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection, hazeState)
             1 -> StatsScreen(
                 store = store,
                 username = username,
                 serverHost = "resonance.env.pm",
                 floatingBarBottomPadding = 160.dp,
+                hazeState = hazeState,
                 onRequestLogin = { selected = 3; showLogin = true }
             )
-            2 -> HistoryPage(Modifier.fillMaxSize(), store, username)
+            2 -> HistoryPage(Modifier.fillMaxSize(), store, username, hazeState)
             else -> ProfileScreen(
                 store = store,
                 username = username,
@@ -281,6 +302,7 @@ private fun ResonanceApp(
                     store.setFloatingNavigationBarBlurEnabled(it)
                 },
                 floatingBarBottomPadding = 160.dp,
+                hazeState = hazeState,
                 serverUrl = "https://resonance.env.pm",
                 onEnableDetection = onEnableDetection,
                 onOpenWebsite = onOpenWebsite,
@@ -293,31 +315,43 @@ private fun ResonanceApp(
 
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = if (floatingNavigationBarEnabled) 16.dp else 0.dp,
-                    vertical = if (floatingNavigationBarEnabled) 12.dp else 0.dp)
-                .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
+                .padding(
+                    horizontal = if (floatingNavigationBarEnabled) 16.dp else 0.dp,
+                    vertical = if (floatingNavigationBarEnabled) 12.dp else 0.dp
+                )
                 .then(
-                    if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            backgroundColor = Color(0xA60D0D0D),
-                            blurRadius = 22.dp,
-                            tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                            noiseFactor = 0f
+                    if (floatingNavigationBarEnabled) {
+                        Modifier.clip(RoundedCornerShape(28.dp)).then(
+                            if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
+                                state = hazeState,
+                                style = HazeStyle(
+                                    backgroundColor = Color(0xA60D0D0D),
+                                    blurRadius = 22.dp,
+                                    tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                    noiseFactor = 0f
+                                )
+                            ) else Modifier.background(Color(0xF20D0D0D))
                         )
-                    ) else Modifier.background(Color(0xF20D0D0D))
+                    } else Modifier.background(Color(0xF20D0D0D))
                 )
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(
-                        if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
-                        RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp)
-                    )
-                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                        RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
-                    .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
-                    .padding(8.dp),
+                    .then(
+                        if (floatingNavigationBarEnabled) {
+                            Modifier
+                                .background(
+                                    if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
+                                    RoundedCornerShape(28.dp)
+                                )
+                                .border(
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
+                                    RoundedCornerShape(28.dp)
+                                )
+                                .clip(RoundedCornerShape(28.dp))
+                                .padding(8.dp)
+                        } else Modifier
+                    ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
             if (floatingNowPlaying != null) {
@@ -373,6 +407,7 @@ private fun ResonanceApp(
             }
             }
         }
+    }
     }
 
     if (showLogin) {
@@ -462,7 +497,7 @@ private suspend fun resolveArtworkBatch(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit) {
+private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit, hazeState: HazeState) {
     var recent by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var today by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var recommendations by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -558,6 +593,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
 
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(context) {
+        var lastVisibleKey: String? = null
         while (true) {
             val raw = context.getSharedPreferences(
                 app.resonance.scrobble.MediaSessionListener.NOW_PLAYING_PREFS,
@@ -565,7 +601,20 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
             ).getString("snapshot", null)
             val parsed = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             val age = parsed?.optLong("updated_at", 0L)?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
-            nowPlaying = parsed?.takeIf { age in 0..8_000L }
+            val visible = parsed?.takeIf { age in 0..8_000L }
+            val visibleKey = visible?.let {
+                listOf(
+                    it.optString("track"),
+                    it.optString("artist"),
+                    it.optString("album"),
+                    it.optString("artwork"),
+                    it.optBoolean("is_playing").toString()
+                ).joinToString("|")
+            }
+            if (visibleKey != lastVisibleKey) {
+                nowPlaying = visible
+                lastVisibleKey = visibleKey
+            }
             delay(1_000L)
         }
     }
@@ -595,14 +644,14 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp, bottom = 160.dp),
+    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hazeSource(hazeState),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        item { PageHeader("Home", "Your music, remembered.") }
+        item { DestinationTitle("Home", "Your music, remembered.") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("LAST SCROBBLES")
+                    SectionTitle("LAST SCROBBLES", hazeState)
                     Spacer(Modifier.weight(1f))
                     Text("Your recent listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
@@ -636,7 +685,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 1.dp, vertical = 2.dp)
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
                 ) {
                     items(minOf(recommendations!!.length(), 10)) { index ->
                         val pick = recommendations?.optJSONObject(index)
@@ -1033,7 +1082,7 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String?) {
+private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String?, hazeState: HazeState) {
     var listens by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -1072,8 +1121,8 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { PageHeader("History", "Your latest listening activity.") }
+    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hazeSource(hazeState), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { DestinationTitle("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
         else if (error != null && listens == null) item { EmptyState(error ?: "Unable to load history") }
@@ -1404,8 +1453,15 @@ private fun ProfilePage(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+private fun SectionTitle(text: String, hazeState: HazeState? = LocalResonanceHazeState.current) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.primary,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.2.sp,
+        modifier = hazeState?.let { Modifier.hazeSource(it) } ?: Modifier
+    )
 }
 @Composable
 private fun EmptyState(text: String) {
