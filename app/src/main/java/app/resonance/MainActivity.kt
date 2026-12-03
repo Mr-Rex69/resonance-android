@@ -35,6 +35,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.LocalContentColor
+import app.resonance.ui.screens.ProfileScreen
+import app.resonance.ui.screens.StatsScreen
+import app.resonance.ui.theme.AccentOption
+import app.resonance.ui.theme.ResonanceTheme
+import app.resonance.ui.theme.ThemeMode
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
@@ -91,49 +97,60 @@ class MainActivity : ComponentActivity() {
             .crossfade(120)
             .build())
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                background = Bg, surface = Surface, primary = Green,
-                onBackground = Color.White, onSurface = Color.White,
-                onSurfaceVariant = Color.White, onPrimary = Color(0xFF04411F)
-            )) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.material3.LocalContentColor provides Color.White
+            var accentKey by remember { mutableStateOf(store.accentKey() ?: "emerald") }
+            var themeModeKey by remember { mutableStateOf(store.themeModeKey() ?: "dark") }
+            ResonanceTheme(
+                accent = AccentOption.fromKey(accentKey),
+                mode = ThemeMode.fromKey(themeModeKey)
+            ) {
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onBackground
                 ) {
-                    androidx.compose.material3.ProvideTextStyle(
-                        MaterialTheme.typography.bodyMedium.copy(color = Color.White)
+                    ProvideTextStyle(
+                        MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground)
                     ) {
-                ResonanceApp(
-                    store = store,
-                    detectionAccessGranted = { detectionAccessGranted },
-                    onLogin = { username, password, onResult ->
-                        lifecycleScope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                runCatching { ResonanceApi().login(username, password) }
-                            }
-                            result.onSuccess {
-                                store.saveSession(it.token, it.username)
-                                onResult(Result.success(it.username))
-                            }.onFailure {
-                                onResult(Result.failure(Exception(it.message?.take(180) ?: "Login failed")))
-                            }
-                        }
-                    },
-                    onLogout = { onResult ->
-                        lifecycleScope.launch {
-                            val token = store.token()
-                            val username = store.username()
-                            if (token != null && username != null) {
-                                withContext(Dispatchers.IO) {
-                                    runCatching { ResonanceApi().logout(token, username) }
+                        ResonanceApp(
+                            store = store,
+                            accentKey = accentKey,
+                            onAccentChange = { key ->
+                                accentKey = key
+                                store.setAccentKey(key)
+                            },
+                            themeModeKey = themeModeKey,
+                            onThemeModeChange = { key ->
+                                themeModeKey = key
+                                store.setThemeModeKey(key)
+                            },
+                            detectionAccessGranted = { detectionAccessGranted },
+                            onLogin = { username, password, onResult ->
+                                lifecycleScope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching { ResonanceApi().login(username, password) }
+                                    }
+                                    result.onSuccess {
+                                        store.saveSession(it.token, it.username, it.displayName, it.avatar)
+                                        onResult(Result.success(it.username))
+                                    }.onFailure {
+                                        onResult(Result.failure(Exception(it.message?.take(180) ?: "Login failed")))
+                                    }
                                 }
-                            }
-                            store.clearSession()
-                            onResult()
-                        }
-                    },
-                    onEnableDetection = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
-                    onOpenWebsite = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://resonance.env.pm"))) }
-                )
+                            },
+                            onLogout = { onResult ->
+                                lifecycleScope.launch {
+                                    val token = store.token()
+                                    val username = store.username()
+                                    if (token != null && username != null) {
+                                        withContext(Dispatchers.IO) {
+                                            runCatching { ResonanceApi().logout(token, username) }
+                                        }
+                                    }
+                                    store.clearSession()
+                                    onResult()
+                                }
+                            },
+                            onEnableDetection = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                            onOpenWebsite = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://resonance.env.pm"))) }
+                        )
                     }
                 }
             }
@@ -144,6 +161,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ResonanceApp(
     store: SecureStore,
+    accentKey: String,
+    onAccentChange: (String) -> Unit,
+    themeModeKey: String,
+    onThemeModeChange: (String) -> Unit,
     detectionAccessGranted: () -> Boolean,
     onLogin: (String, String, (Result<String>) -> Unit) -> Unit,
     onLogout: (() -> Unit) -> Unit,
@@ -156,6 +177,16 @@ private fun ResonanceApp(
     val icons = listOf(Icons.Default.Home, Icons.Default.BarChart, Icons.Default.History, Icons.Default.Person)
     val context = androidx.compose.ui.platform.LocalContext.current
     val hazeState = remember { HazeState() }
+    var floatingNavigationBarEnabled by remember { mutableStateOf(store.floatingNavigationBarEnabled()) }
+    var floatingNavigationBarBlurEnabled by remember { mutableStateOf(store.floatingNavigationBarBlurEnabled()) }
+    var profileData by remember { mutableStateOf<ResonanceApi.Profile?>(null) }
+    var profileLoading by remember { mutableStateOf(false) }
+    var profileRefreshKey by remember { mutableIntStateOf(0) }
+    var showLogin by remember { mutableStateOf(false) }
+    var loginName by remember { mutableStateOf("") }
+    var loginPassword by remember { mutableStateOf("") }
+    var loginBusy by remember { mutableStateOf(false) }
+    var loginError by remember { mutableStateOf<String?>(null) }
     var floatingNowPlaying by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var floatingArtworkUrl by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(username, floatingNowPlaying?.optString("artist"), floatingNowPlaying?.optString("track")) {
@@ -177,6 +208,23 @@ private fun ResonanceApp(
             }
         }
     }
+    LaunchedEffect(username, profileRefreshKey) {
+        val token = store.token()
+        if (username.isNullOrBlank() || token.isNullOrBlank()) {
+            profileData = null
+            profileLoading = false
+            return@LaunchedEffect
+        }
+        profileLoading = true
+        val result = withContext(Dispatchers.IO) {
+            runCatching { ResonanceApi().profile(token, username) }
+        }
+        result.onSuccess {
+            profileData = it
+            store.updateIdentity(it.displayName, it.avatar)
+        }
+        profileLoading = false
+    }
     LaunchedEffect(context) {
         while (true) {
             val raw = context.getSharedPreferences(
@@ -194,40 +242,74 @@ private fun ResonanceApp(
         Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
-            1 -> StatsPage(Modifier.fillMaxSize(), store, username)
+            1 -> StatsScreen(
+                store = store,
+                username = username,
+                serverHost = "resonance.env.pm",
+                floatingBarBottomPadding = 160.dp,
+                onRequestLogin = { selected = 3; showLogin = true }
+            )
             2 -> HistoryPage(Modifier.fillMaxSize(), store, username)
-            else -> ProfilePage(
-                Modifier.fillMaxSize(), username, store, onEnableDetection, onOpenWebsite,
-                onLogin = { user, pass, callback ->
-                    onLogin(user, pass) { result ->
-                        result.onSuccess { username = it }
-                        callback(result)
-                    }
+            else -> ProfileScreen(
+                store = store,
+                username = username,
+                displayName = profileData?.displayName ?: store.displayName(),
+                avatar = profileData?.avatar ?: store.avatar(),
+                profile = profileData,
+                profileLoading = profileLoading,
+                pendingCount = store.pendingCount(),
+                detectionEnabled = detectionAccessGranted(),
+                accentKey = accentKey,
+                onAccentChange = onAccentChange,
+                themeModeKey = themeModeKey,
+                onThemeModeChange = onThemeModeChange,
+                floatingNavigationBarEnabled = floatingNavigationBarEnabled,
+                onFloatingNavigationBarChange = {
+                    floatingNavigationBarEnabled = it
+                    store.setFloatingNavigationBarEnabled(it)
                 },
-                onLogout = { onLogout { username = null } }
+                floatingNavigationBarBlurEnabled = floatingNavigationBarBlurEnabled,
+                onFloatingNavigationBarBlurChange = {
+                    floatingNavigationBarBlurEnabled = it
+                    store.setFloatingNavigationBarBlurEnabled(it)
+                },
+                floatingBarBottomPadding = 160.dp,
+                serverUrl = "https://resonance.env.pm",
+                onEnableDetection = onEnableDetection,
+                onOpenWebsite = onOpenWebsite,
+                onRequestLogin = { showLogin = true },
+                onRefreshProfile = { profileRefreshKey++ },
+                onLogout = { onLogout { username = null; profileData = null } }
             )
         }
         }
 
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .hazeEffect(
-                    state = hazeState,
-                    style = HazeStyle(
-                        backgroundColor = Color(0xD90D0D0D),
-                        blurRadius = 20.dp,
-                        tint = HazeTint(color = Color(0xFF17231C).copy(alpha = 0.22f)),
-                        noiseFactor = 0f
-                    )
+                .padding(horizontal = if (floatingNavigationBarEnabled) 16.dp else 0.dp,
+                    vertical = if (floatingNavigationBarEnabled) 12.dp else 0.dp)
+                .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
+                .then(
+                    if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
+                        state = hazeState,
+                        style = HazeStyle(
+                            backgroundColor = Color(0xA60D0D0D),
+                            blurRadius = 22.dp,
+                            tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                            noiseFactor = 0f
+                        )
+                    ) else Modifier.background(Color(0xF20D0D0D))
                 )
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Color(0xB80D0D0D), RoundedCornerShape(28.dp))
-                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), RoundedCornerShape(28.dp))
-                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
+                        RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp)
+                    )
+                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                        RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
+                    .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -276,7 +358,7 @@ private fun ResonanceApp(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(icons[index], contentDescription = label,
-                                tint = if (active) Color(0xFF04411F) else Muted,
+                                tint = if (active) MaterialTheme.colorScheme.onPrimary else Muted,
                                 modifier = Modifier.size(26.dp))
                         }
                     }
@@ -284,6 +366,38 @@ private fun ResonanceApp(
             }
             }
         }
+    }
+
+    if (showLogin) {
+        AlertDialog(
+            onDismissRequest = { if (!loginBusy) showLogin = false },
+            title = { Text("Connect to Resonance") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Sign in with your existing Resonance account.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(value = loginName, onValueChange = { loginName = it },
+                        label = { Text("Username") }, singleLine = true)
+                    OutlinedTextField(value = loginPassword, onValueChange = { loginPassword = it },
+                        label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                    loginError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !loginBusy && loginName.isNotBlank() && loginPassword.isNotBlank(), onClick = {
+                    loginBusy = true
+                    loginError = null
+                    onLogin(loginName.trim(), loginPassword) { result ->
+                        loginBusy = false
+                        result.onSuccess {
+                            username = it
+                            showLogin = false
+                            loginPassword = ""
+                        }.onFailure { loginError = it.message ?: "Unable to sign in" }
+                    }
+                }) { Text(if (loginBusy) "Connecting…" else "Sign in") }
+            },
+            dismissButton = { TextButton(enabled = !loginBusy, onClick = { showLogin = false }) { Text("Cancel") } }
+        )
     }
 }
 
