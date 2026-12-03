@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
+import app.resonance.scrobble.DiscordRichPresence
 import app.resonance.ui.components.Avatar
 import app.resonance.ui.components.BrandMark
 import app.resonance.ui.components.DestinationTitle
@@ -132,6 +133,7 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     var shareNowPlaying by remember(username) { mutableStateOf(store.shareNowPlaying()) }
+    var shareDiscordPresence by remember { mutableStateOf(store.shareDiscordRichPresence()) }
     var scrobbleThresholdPercent by remember(username) {
         mutableStateOf(store.scrobbleThresholdPercent())
     }
@@ -185,6 +187,22 @@ fun ProfileScreen(
                     title = "Profile",
                     subtitle = if (username == null) "Connect your listening life." else "Your Resonance account."
                 )
+            }
+            item { SectionHeader("Integrations") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        icon = Icons.Rounded.Share,
+                        title = "Discord Rich Presence",
+                        subtitle = "Show your current track on Discord. Requires the Discord Android app installed and signed in. Off by default.",
+                        checked = shareDiscordPresence,
+                        onCheckedChange = { enabled ->
+                            shareDiscordPresence = enabled
+                            store.setShareDiscordRichPresence(enabled)
+                            if (!enabled) DiscordRichPresence.clear()
+                        }
+                    )
+                }
             }
 
             if (profileLoading && profile != null) {
