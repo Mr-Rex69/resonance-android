@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -124,14 +126,17 @@ fun SectionHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             )
             if (!supporting.isNullOrBlank()) {
                 Text(
                     text = supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier.padding(top = 2.dp).graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
                 )
             }
         }
@@ -145,7 +150,7 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Material
         text = text.uppercase(Locale.getDefault()),
         style = MaterialTheme.typography.labelSmall,
         color = color,
-        modifier = modifier
+        modifier = modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     )
 }
 
@@ -634,11 +639,16 @@ fun DestinationTitle(
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineLarge)
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            )
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             )
         }
         trailing?.invoke()
