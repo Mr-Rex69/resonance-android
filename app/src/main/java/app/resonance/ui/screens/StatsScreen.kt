@@ -184,7 +184,7 @@ fun StatsScreen(
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = 2.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp,
                 bottom = 28.dp + floatingBarBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
