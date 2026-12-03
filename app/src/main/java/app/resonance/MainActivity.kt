@@ -65,11 +65,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-private val Bg = Color(0xFF000000)
-private val Surface = Color(0xFF101010)
-private val Green = Color(0xFF14A756)
-private val DeepGreen = Color(0xFF04411F)
-private val Muted = Color(0xFF929292)
 
 class MainActivity : ComponentActivity() {
     private var detectionAccessGranted by mutableStateOf(false)
@@ -239,7 +234,7 @@ private fun ResonanceApp(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Bg)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
@@ -327,16 +322,16 @@ private fun ResonanceApp(
                             AsyncImage(model = artwork?.let { if (it.startsWith("/")) java.io.File(it) else it } ?: remoteArtwork,
                                 contentDescription = "Now playing album art", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         } else {
-                            Icon(Icons.Default.MusicNote, null, tint = Green)
+                            Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(floatingNowPlaying?.optString("track") ?: "Nothing playing", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Text(floatingNowPlaying?.optString("artist") ?: "", color = Muted, fontSize = 11.sp, maxLines = 1)
+                        Text(floatingNowPlaying?.optString("artist") ?: "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
                     }
                     Icon(if (floatingNowPlaying?.optBoolean("is_playing", false) == true) Icons.Default.GraphicEq else Icons.Default.Pause,
-                        null, tint = Green, modifier = Modifier.size(18.dp))
+                        null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 }
             }
             Row(
@@ -355,11 +350,11 @@ private fun ResonanceApp(
                     ) {
                         Box(
                             Modifier.size(44.dp).clip(CircleShape)
-                                .background(if (active) Green else Color.Transparent, CircleShape),
+                                .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(icons[index], contentDescription = label,
-                                tint = if (active) MaterialTheme.colorScheme.onPrimary else Muted,
+                                tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(26.dp))
                         }
                     }
@@ -406,7 +401,7 @@ private fun ResonanceApp(
 private fun PageHeader(title: String, subtitle: String) {
     Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).background(DeepGreen, RoundedCornerShape(13.dp)),
+        Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center) {
             AsyncImage(
                 model = "file:///android_asset/resonance-logo.svg",
@@ -418,7 +413,7 @@ private fun PageHeader(title: String, subtitle: String) {
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Muted, fontSize = 11.sp)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
     }
 }
@@ -592,7 +587,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SectionTitle("LAST SCROBBLES")
                     Spacer(Modifier.weight(1f))
-                    Text("Your recent listening", color = Muted, fontSize = 11.sp)
+                    Text("Your recent listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
                 if (recent == null) EmptyState("Your latest scrobbles will appear here.")
                 else if (recent!!.length() == 0) EmptyState("No scrobbles yet. Start listening with detection enabled.")
@@ -604,7 +599,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     SectionTitle("MADE FOR YOU")
                     Text("Your next favourites", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text(recommendationMeta, color = Muted, fontSize = 11.sp)
+                    Text(recommendationMeta, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
                 TextButton(enabled = username != null && !loadingRecommendations, onClick = { refreshKey++ }) {
                     Icon(Icons.Default.Refresh, null)
@@ -634,7 +629,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             val trackName = pick.optString("track", "Unknown track")
                             val artwork = artworkUrls["$artistName|||$trackName"]
                             Column(
-                                Modifier.width(164.dp).background(Surface, RoundedCornerShape(18.dp))
+                                Modifier.width(164.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
                                     .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
                                     .padding(11.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -649,19 +644,19 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(13.dp)),
                                             contentScale = ContentScale.Crop)
                                     } else {
-                                        Icon(Icons.Default.MusicNote, null, tint = Green, modifier = Modifier.size(32.dp))
+                                        Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                                     }
                                 }
                                 Text(trackName, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
-                                Text(artistName, color = Muted, fontSize = 11.sp, maxLines = 1)
+                                Text(artistName, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Match", color = Muted, fontSize = 10.sp)
+                                    Text("Match", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                     Spacer(Modifier.weight(1f))
                                     Text(String.format(java.util.Locale.US, "%.0f%%", score * 100),
-                                        color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF29342D), RoundedCornerShape(4.dp))) {
-                                    Box(Modifier.fillMaxWidth(score.toFloat()).height(3.dp).background(Green, RoundedCornerShape(4.dp)))
+                                    Box(Modifier.fillMaxWidth(score.toFloat()).height(3.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)))
                                 }
                             }
                         }
@@ -691,21 +686,21 @@ private fun RecentScrobbleOrbit(recent: org.json.JSONArray, artworkUrls: Map<Str
             Column(Modifier.fillMaxWidth().background(Color(0xFF17241C), RoundedCornerShape(22.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("LATEST LISTEN", color = Green, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                    Text("LATEST LISTEN", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.Default.History, null, tint = Muted, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (art != null) AsyncImage(model = art, contentDescription = null,
-                        modifier = Modifier.size(104.dp).background(Surface, RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-                    else Box(Modifier.size(104.dp).background(Surface, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.MusicNote, null, tint = Green, modifier = Modifier.size(42.dp))
+                        modifier = Modifier.size(104.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+                    else Box(Modifier.size(104.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp))
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(track, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                        Text(artist, color = Muted, fontSize = 14.sp, maxLines = 1)
-                        Text(first.optString("listened_at").replace("T", " · ").take(16), color = Green, fontSize = 10.sp, maxLines = 1)
+                        Text(artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
+                        Text(first.optString("listened_at").replace("T", " · ").take(16), color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, maxLines = 1)
                     }
                 }
             }
@@ -725,16 +720,16 @@ private fun RecentMiniTile(item: org.json.JSONObject?, artworkUrls: Map<String, 
     val track = item.optString("track", "Unknown track")
     val artist = item.optString("artist", "Unknown artist")
     val art = artworkUrls[artist + "|||" + track]
-    Row(modifier.background(Surface, RoundedCornerShape(13.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(13.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         if (art != null) AsyncImage(model = art, contentDescription = null,
-            modifier = Modifier.size(38.dp).background(Bg, RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+            modifier = Modifier.size(38.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
         else Box(Modifier.size(38.dp).background(Color(0xFF24372C), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.MusicNote, null, tint = Green, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(7.dp))
         Column(Modifier.weight(1f)) {
             Text(track, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(artist, color = Muted, fontSize = 9.sp, maxLines = 1)
+            Text(artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, maxLines = 1)
         }
     }
 }
@@ -865,11 +860,11 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
                 val days = recap?.optLong("days_active", 0L) ?: 0L
                 val streak = recap?.optLong("streak_days", 0L) ?: 0L
                 val longest = recap?.optLong("longest_streak", 0L) ?: 0L
-                Column(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(16.dp)).padding(16.dp),
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("$days active days", fontWeight = FontWeight.SemiBold)
-                    Text("$streak-day current streak · $longest-day longest streak", color = Muted, fontSize = 13.sp)
-                    Text("New artists discovered: ${recap?.optInt("new_artists", 0) ?: 0}", color = Muted, fontSize = 13.sp)
+                    Text("$streak-day current streak · $longest-day longest streak", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text("New artists discovered: ${recap?.optInt("new_artists", 0) ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 }
             }
         }
@@ -882,12 +877,12 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
 private fun ActivityHeatmap(activity: org.json.JSONObject?) {
     val weeks = activity?.optJSONArray("weeks")
     Column(
-        Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("LISTENING ACTIVITY", color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Text("LISTENING ACTIVITY", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
         if (weeks == null || weeks.length() == 0) {
-            Text("Activity data is not available for this period.", color = Muted, fontSize = 12.sp)
+            Text("Activity data is not available for this period.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         } else {
             val maxCount = (0 until weeks.length()).maxOfOrNull { index ->
                 val week = weeks.optJSONArray(index)
@@ -897,7 +892,7 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 dayLabels.forEachIndexed { dayIndex, dayLabel ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(dayLabel, color = Muted, fontSize = 9.sp, modifier = Modifier.width(14.dp))
+                        Text(dayLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, modifier = Modifier.width(14.dp))
                         Row(
                             Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -916,7 +911,7 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
                     }
                 }
             }
-            Text("Less  ▪ ▪ ▪  More", color = Muted, fontSize = 10.sp)
+            Text("Less  ▪ ▪ ▪  More", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         }
     }
 }
@@ -924,7 +919,7 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
 @Composable
 private fun ListeningClock(clock: org.json.JSONArray?) {
     Column(
-        Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -932,10 +927,10 @@ private fun ListeningClock(clock: org.json.JSONArray?) {
                 SectionTitle("LISTENING CLOCK")
                 Text("When you listen", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             }
-            Icon(Icons.Default.Schedule, null, tint = Muted)
+            Icon(Icons.Default.Schedule, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (clock == null || clock.length() == 0) {
-            Text("Listening clock data isn't available for this period.", color = Muted, fontSize = 12.sp)
+            Text("Listening clock data isn't available for this period.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         } else {
             val maxCount = (0 until minOf(24, clock.length())).maxOfOrNull { hour ->
                 val days = clock.optJSONArray(hour)
@@ -961,10 +956,10 @@ private fun ListeningClock(clock: org.json.JSONArray?) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("00", "06", "12", "18", "23").forEach {
-                    Text(it, color = Muted, fontSize = 9.sp)
+                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
                 }
             }
-            Text("Monday to Sunday · brighter cells are busier hours", color = Muted, fontSize = 10.sp)
+            Text("Monday to Sunday · brighter cells are busier hours", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         }
     }
 }
@@ -976,7 +971,7 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
         if (items == null || items.length() == 0) {
             EmptyState("No listening data for this period yet.")
         } else {
-            Column(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
                 for (index in 0 until minOf(items.length(), 5)) {
                     val item = items.optJSONObject(index) ?: continue
                     val name = when (key) {
@@ -992,7 +987,7 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
                         else -> "$artist|||$name"
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text((index + 1).toString().padStart(2, '0'), color = Muted, modifier = Modifier.width(30.dp))
+                        Text((index + 1).toString().padStart(2, '0'), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(30.dp))
                         val artwork = artworkUrls[artKey]
                         if (artwork != null) {
                             AsyncImage(model = artwork, contentDescription = "$name artwork",
@@ -1001,15 +996,15 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
                             Spacer(Modifier.width(10.dp))
                         } else {
                             Box(Modifier.size(42.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.MusicNote, null, tint = Green, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                             }
                             Spacer(Modifier.width(10.dp))
                         }
                         Column(Modifier.weight(1f)) {
                             Text(name.ifBlank { "Unknown" }, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            if (key != "artist" && artist.isNotBlank()) Text(artist, color = Muted, fontSize = 12.sp, maxLines = 1)
+                            if (key != "artist" && artist.isNotBlank()) Text(artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
                         }
-                        Text("$plays", color = Green, fontSize = 13.sp)
+                        Text("$plays", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                     }
                     if (index < minOf(items.length(), 5) - 1) Divider(color = Color(0xFF26332B))
                 }
@@ -1060,19 +1055,19 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         else if (listens != null && listens!!.length() == 0) item { EmptyState("No listens recorded yet. Start playing music with detection enabled.") }
         else { items(listens?.length() ?: 0) { index -> val item = listens?.optJSONObject(index); if (item != null) {
             val artist = item.optString("artist", "Unknown artist"); val track = item.optString("track", "Unknown track"); val album = item.optString("album"); val date = item.optString("listened_at").substringBefore("T")
-            Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 val art = historyArtwork["$artist|||${track}"]
                 Box(Modifier.size(46.dp).background(Color(0xFF292929), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                     if (art != null) AsyncImage(model = art, contentDescription = "$track artwork",
                         modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Icon(Icons.Default.MusicNote, null, tint = Green)
+                    else Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(track, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1); Text(artist, color = Muted, fontSize = 13.sp, maxLines = 1)
-                    if (album.isNotBlank() && album != "null") Text(album, color = Muted, fontSize = 11.sp) }
-                Text(date, color = Muted, fontSize = 10.sp) }
+                    Text(track, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1); Text(artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
+                    if (album.isNotBlank() && album != "null") Text(album, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
+                Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp) }
         } } }
-        if (error != null && listens != null) item { Text("Couldn't refresh. Showing saved history.", color = Muted, fontSize = 12.sp) }
+        if (error != null && listens != null) item { Text("Couldn't refresh. Showing saved history.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
     }
 }
 @Composable
@@ -1156,7 +1151,7 @@ private fun ProfilePage(
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageHeader("Profile", "Your Resonance account.") }
         item {
-            Column(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(18.dp)).padding(18.dp),
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp)).padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(76.dp).background(Color(0xFF1B3B2A), CircleShape), contentAlignment = Alignment.Center) {
                     val avatar = profileData?.optString("avatar")?.takeIf { it.isNotBlank() && it != "null" }
@@ -1172,12 +1167,12 @@ private fun ProfilePage(
                         AsyncImage(model = avatarModel, contentDescription = "Profile picture",
                             modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                     } else {
-                        Icon(Icons.Default.Person, null, tint = Green, modifier = Modifier.size(38.dp))
+                        Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(38.dp))
                     }
                 }
                 Text(profileData?.optString("display_name")?.takeIf { !it.isNullOrBlank() && it != "null" } ?: (username ?: "Not connected"), fontWeight = FontWeight.SemiBold)
                 Text(if (username == null) "Connect your Resonance account" else "Connected to Resonance",
-                    color = Muted, fontSize = 13.sp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 if (username != null) {
                     val totalScrobbles = profileData?.optLong("scrobble_count", -1L) ?: -1L
                     val createdAt = profileData?.optLong("created_at", 0L) ?: 0L
@@ -1188,23 +1183,23 @@ private fun ProfilePage(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(if (totalScrobbles >= 0) String.format(java.util.Locale.US, "%,d", totalScrobbles) else "—",
-                                color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("Scrobbles", color = Muted, fontSize = 10.sp)
+                                color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("Scrobbles", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(store.pendingCount().toString(), color = if (store.pendingCount() > 0) Color(0xFFFFC36B) else Green,
+                            Text(store.pendingCount().toString(), color = if (store.pendingCount() > 0) Color(0xFFFFC36B) else MaterialTheme.colorScheme.primary,
                                 fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("Pending", color = Muted, fontSize = 10.sp)
+                            Text("Pending", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(if (createdAt > 0L) java.text.SimpleDateFormat("yyyy", java.util.Locale.getDefault()).format(java.util.Date(createdAt * 1000L)) else "—",
-                                color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("Member since", color = Muted, fontSize = 10.sp)
+                                color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("Member since", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         }
                     }
                 }
                 if (username == null) {
-                    Button(onClick = { showLogin = true }, colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Color.White)) {
+                    Button(onClick = { showLogin = true }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)) {
                         Text("Connect account")
                     }
                 } else {
@@ -1226,15 +1221,15 @@ private fun ProfilePage(
         }
         item {
             Column(
-                Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(15.dp),
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Scrobble after", fontWeight = FontWeight.SemiBold)
-                        Text("Percentage of the track played before it is submitted.", color = Muted, fontSize = 11.sp)
+                        Text("Percentage of the track played before it is submitted.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     }
-                    Text("$scrobbleThreshold%", color = Green, fontWeight = FontWeight.Bold)
+                    Text("$scrobbleThreshold%", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
                 Slider(
                     value = scrobbleThreshold.toFloat(),
@@ -1243,19 +1238,19 @@ private fun ProfilePage(
                     steps = 17,
                     onValueChangeFinished = { store.setScrobbleThresholdPercent(scrobbleThreshold) }
                 )
-                Text("Tracks with unknown duration use the default time threshold.", color = Muted, fontSize = 10.sp)
+                Text("Tracks with unknown duration use the default time threshold.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
         }
         if (username != null) {
             item {
                 Row(
-                    Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(15.dp)).padding(15.dp),
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(15.dp)).padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Share Now Playing", fontWeight = FontWeight.SemiBold, color = Color.White)
                         Text("Publish your current track to Resonance. Your account privacy settings control who can see it. Off by default.",
-                            color = Muted, fontSize = 12.sp)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                     Switch(checked = shareNowPlaying, onCheckedChange = {
                         shareNowPlaying = it
@@ -1273,18 +1268,18 @@ private fun ProfilePage(
             if (privacy.isNotEmpty()) {
                 item {
                     Column(
-                        Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(15.dp),
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)).padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SectionTitle("PRIVACY")
                         privacy.forEach { (label, value) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(label, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                                Text(value.replaceFirstChar { it.uppercase() }, color = Muted, fontSize = 12.sp)
+                                Text(value.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                             }
                         }
                         Text("Visibility is controlled by your Resonance account settings on the website.",
-                            color = Muted, fontSize = 11.sp)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     }
                 }
             }
@@ -1315,7 +1310,7 @@ private fun ProfilePage(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Only apps that advertise audio/video playback or a media session are listed. Apps not selected here will be ignored.",
-                        color = Muted, fontSize = 12.sp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Select all", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                         Checkbox(checked = launchableApps.isNotEmpty() && draftMediaApps.containsAll(launchableApps.map { it.first }),
@@ -1359,7 +1354,7 @@ private fun ProfilePage(
             title = { Text("Connect to Resonance") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Sign in with your existing Resonance account.", color = Muted, fontSize = 13.sp)
+                    Text("Sign in with your existing Resonance account.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     OutlinedTextField(value = loginName, onValueChange = { loginName = it }, label = { Text("Username") }, singleLine = true)
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") },
                         visualTransformation = PasswordVisualTransformation(), singleLine = true)
@@ -1384,38 +1379,38 @@ private fun ProfilePage(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, color = Green, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+    Text(text, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
 }
 @Composable
 private fun EmptyState(text: String) {
-    Box(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(16.dp)).padding(20.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp)).padding(20.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }
 @Composable
 private fun MetricCard(value: String, label: String, modifier: Modifier) {
-    Column(modifier.background(Surface, RoundedCornerShape(14.dp)).padding(12.dp)) {
-        Text(value, color = Green, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = Muted, fontSize = 11.sp)
+    Column(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)).padding(12.dp)) {
+        Text(value, color = MaterialTheme.colorScheme.primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
     }
 }
 @Composable
 private fun FilterRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(24.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(24.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { option ->
             val active = option == selected
             Text(option, modifier = Modifier.weight(1f).background(if (active) Color(0xFF164B32) else Color.Transparent, RoundedCornerShape(20.dp))
                 .clickable { onSelect(option) }.padding(vertical = 10.dp),
-                color = if (active) Green else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
 @Composable
 private fun SettingRow(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(15.dp),
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(15.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = Green); Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.SemiBold); Text(subtitle, color = Muted, fontSize = 12.sp) }
-        Icon(Icons.Default.ChevronRight, null, tint = Muted)
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.SemiBold); Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
