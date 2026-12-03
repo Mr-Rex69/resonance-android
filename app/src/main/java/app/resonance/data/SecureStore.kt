@@ -54,6 +54,13 @@ class SecureStore(context: Context) {
         prefs.edit().putBoolean("share_now_playing_$user", enabled).apply()
     }
 
+    /** Discord Rich Presence is opt-in and independent of the Resonance account. */
+    fun shareDiscordRichPresence(): Boolean = prefs.getBoolean("share_discord_rich_presence", false)
+
+    fun setShareDiscordRichPresence(enabled: Boolean) {
+        prefs.edit().putBoolean("share_discord_rich_presence", enabled).apply()
+    }
+
     /** Playback percentage required before a detected track is scrobbled. */
     fun scrobbleThresholdPercent(): Int =
         prefs.getInt("scrobble_threshold_percent", 50).coerceIn(10, 100)
