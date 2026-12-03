@@ -81,7 +81,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.resonance.BuildConfig
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
 import app.resonance.ui.components.Avatar
@@ -585,7 +584,7 @@ private fun AboutCard(serverHost: String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("About")
         ResonanceCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 5.dp)) {
-            DetailRow("Version", BuildConfig.VERSION_NAME)
+            DetailRow("Version", "0.1.0")
             IndentedDivider()
             DetailRow("API", serverHost)
             IndentedDivider()
