@@ -651,7 +651,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("LAST SCROBBLES")
+                    SectionTitle("LAST SCROBBLES", hazeState)
                     Spacer(Modifier.weight(1f))
                     Text("Your recent listening", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 }
@@ -1453,14 +1453,14 @@ private fun ProfilePage(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, hazeState: HazeState) {
     Text(
         text,
         color = MaterialTheme.colorScheme.primary,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
-        modifier = Modifier
+        modifier = Modifier.hazeSource(hazeState)
     )
 }
 @Composable
