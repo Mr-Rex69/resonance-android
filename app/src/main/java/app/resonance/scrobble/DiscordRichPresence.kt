@@ -30,7 +30,7 @@ object DiscordRichPresence {
     }
 
     private external fun nativeInitialize()
-    private external fun nativeUpdate(title: String, artist: String, album: String, playing: Boolean, positionMs: Long, durationMs: Long)
+    private external fun nativeUpdate(title: String, artist: String, album: String, artworkUrl: String, playing: Boolean, positionMs: Long, durationMs: Long)
     private external fun nativeClear()
     private external fun nativeRunCallbacks()
 
@@ -46,14 +46,15 @@ object DiscordRichPresence {
     }
 
     @Synchronized
-    fun update(title: String, artist: String, album: String?, playing: Boolean, positionMs: Long, durationMs: Long?) {
+    fun update(title: String, artist: String, album: String?, artworkUrl: String?, playing: Boolean, positionMs: Long, durationMs: Long?) {
         if (!initialized || title.isBlank() || artist.isBlank()) return
         val safeAlbum = album.orEmpty()
-        val key = "$title|$artist|$safeAlbum|$playing"
+        val safeArtwork = artworkUrl.orEmpty()
+        val key = "$title|$artist|$safeAlbum|$safeArtwork|$playing"
         val now = System.currentTimeMillis()
         if (key == lastKey && now - lastSentAt < HEARTBEAT_MS) return
         runCatching {
-            nativeUpdate(title, artist, safeAlbum, playing, positionMs.coerceAtLeast(0L), durationMs ?: 0L)
+            nativeUpdate(title, artist, safeAlbum, safeArtwork, playing, positionMs.coerceAtLeast(0L), durationMs ?: 0L)
             scheduleCallbackPump()
             lastKey = key
             lastSentAt = now
