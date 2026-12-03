@@ -49,8 +49,6 @@ import app.resonance.ui.theme.ResonanceTheme
 import app.resonance.ui.theme.ThemeMode
 import androidx.compose.runtime.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -1445,7 +1443,7 @@ private fun SectionTitle(text: String) {
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
-        modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        modifier = Modifier
     )
 }
 @Composable
