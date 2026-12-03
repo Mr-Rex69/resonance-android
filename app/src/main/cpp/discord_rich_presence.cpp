@@ -42,6 +42,7 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
     if (!client) return;
 
     discordpp::Activity activity;
+    activity.SetType(discordpp::ActivityTypes::Playing);
     activity.SetDetails(title);
     std::string state = artist;
     if (!album.empty()) state += " • " + album;
