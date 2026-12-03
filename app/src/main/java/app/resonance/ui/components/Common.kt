@@ -1,5 +1,7 @@
 package app.resonance.ui.components
 
+val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -37,6 +39,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -117,7 +122,7 @@ fun SectionHeader(
     action: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
+        modifier.fillMaxWidth().then(LocalResonanceHazeState.current?.let { Modifier.hazeSource(it) } ?: Modifier).padding(top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -617,7 +622,7 @@ fun DestinationTitle(
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
+        modifier.fillMaxWidth().then(LocalResonanceHazeState.current?.let { Modifier.hazeSource(it) } ?: Modifier).padding(top = 10.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
