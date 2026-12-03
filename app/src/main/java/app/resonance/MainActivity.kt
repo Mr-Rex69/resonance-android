@@ -209,15 +209,16 @@ private fun ResonanceApp(
         }
     }
     LaunchedEffect(username, profileRefreshKey) {
+        val account = username
         val token = store.token()
-        if (username.isNullOrBlank() || token.isNullOrBlank()) {
+        if (account.isNullOrBlank() || token.isNullOrBlank()) {
             profileData = null
             profileLoading = false
             return@LaunchedEffect
         }
         profileLoading = true
         val result = withContext(Dispatchers.IO) {
-            runCatching { ResonanceApi().profile(token, username) }
+            runCatching { ResonanceApi().profile(token, account) }
         }
         result.onSuccess {
             profileData = it
