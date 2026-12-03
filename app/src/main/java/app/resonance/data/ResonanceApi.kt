@@ -80,6 +80,10 @@ class ResonanceApi(
         }
     }
 
+    /** Public/self profile header, including the account avatar data URL. */
+    fun userProfile(token: String, username: String): JSONObject =
+        getJson(token, "/api/v1/users/${username.encodePathSegment()}/profile")
+
     /** Period recap with totals, top artists/tracks/albums and listening activity. */
     fun wrapped(token: String, username: String, period: String = "month"): JSONObject {
         val safePeriod = period.takeIf { it in setOf("day", "week", "month", "year", "all") } ?: "month"
