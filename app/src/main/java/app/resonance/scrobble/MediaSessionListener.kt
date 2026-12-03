@@ -233,7 +233,7 @@ class MediaSessionListener : NotificationListenerService() {
         publishPresence(isPlaying)
         val store = SecureStore(applicationContext)
         if (store.shareDiscordRichPresence()) {
-            DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, isPlaying)
+            DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, isPlaying, position, currentDurationMs)
             DiscordRichPresence.pumpCallbacks()
         }
     }
