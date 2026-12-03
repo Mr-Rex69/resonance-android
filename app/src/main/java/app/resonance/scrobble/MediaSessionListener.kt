@@ -264,6 +264,12 @@ class MediaSessionListener : NotificationListenerService() {
             handler.post {
                 if (currentKey != trackKey) return@post
                 currentDiscordArtworkUrl = url
+                getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE).edit()
+                    .putString("snapshot", getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE)
+                        .getString("snapshot", null)?.let { raw ->
+                            runCatching { JSONObject(raw).put("discord_artwork", url).toString() }.getOrNull()
+                        })
+                    .apply()
                 val active = controller ?: return@post
                 val state = active.playbackState ?: return@post
                 if (SecureStore(applicationContext).shareDiscordRichPresence()) {
