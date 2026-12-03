@@ -610,8 +610,21 @@ fun DestinationTitle(
 ) {
     Row(
         modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Box(
+            Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = "file:///android_asset/resonance-logo.svg",
+                contentDescription = "Resonance logo",
+                modifier = Modifier.size(30.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.headlineLarge)
             Text(
