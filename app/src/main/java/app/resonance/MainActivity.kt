@@ -185,7 +185,8 @@ private fun ResonanceApp(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Bg).hazeSource(hazeState)) {
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
             1 -> StatsPage(Modifier.fillMaxSize(), store, username)
@@ -201,10 +202,12 @@ private fun ResonanceApp(
                 onLogout = { onLogout { username = null } }
             )
         }
+        }
 
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
+                .clip(RoundedCornerShape(28.dp))
                 .hazeEffect(
                     state = hazeState,
                     style = HazeStyle(
@@ -214,7 +217,6 @@ private fun ResonanceApp(
                         noiseFactor = 0f
                     )
                 )
-                .clip(RoundedCornerShape(28.dp))
         ) {
             Column(
                 Modifier.fillMaxWidth()
@@ -315,7 +317,7 @@ private suspend fun resolveArtworkBatch(
                             album != null -> "$artist|||album:${album}"
                             else -> "$artist|||artist"
                         }
-                        if (cached.containsKey(key)) return@withPermit key to cached[key]
+                        if (cached[key] != null) return@withPermit key to cached.getValue(key)
                         val url = runCatching { ResonanceApi().artwork(token, artist, track, album) }.getOrNull()
                         if (url.isNullOrBlank()) null else key to url
                     }
@@ -475,7 +477,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
     }
 
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { PageHeader("Home", "Your music, remembered.") }
         item {
@@ -676,7 +678,7 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
     }
 
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageHeader("Stats", "Explore your listening patterns.") }
         item { FilterRow(labels, labels[periods.indexOf(period)]) { selected ->
@@ -841,7 +843,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         }
         val targets = buildList {
             val data = listens ?: return@buildList
-            for (i in 0 until data.length()) {
+            for (i in 0 until minOf(data.length(), 50)) {
                 val item = data.optJSONObject(i) ?: continue
                 val artist = item.optString("artist")
                 val track = item.optString("track")
@@ -851,7 +853,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         }
         historyArtwork = resolveArtworkBatch(store, username, token, targets)
     }
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
@@ -949,7 +951,7 @@ private fun ProfilePage(
     val savedMediaApps = store.selectedMediaPackages()
 
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = 126.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { PageHeader("Profile", "Your Resonance account.") }
         item {
