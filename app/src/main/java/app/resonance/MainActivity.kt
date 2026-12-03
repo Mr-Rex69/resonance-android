@@ -578,6 +578,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
 
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(context) {
+        var lastVisibleKey: String? = null
         while (true) {
             val raw = context.getSharedPreferences(
                 app.resonance.scrobble.MediaSessionListener.NOW_PLAYING_PREFS,
@@ -585,7 +586,20 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
             ).getString("snapshot", null)
             val parsed = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             val age = parsed?.optLong("updated_at", 0L)?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
-            nowPlaying = parsed?.takeIf { age in 0..8_000L }
+            val visible = parsed?.takeIf { age in 0..8_000L }
+            val visibleKey = visible?.let {
+                listOf(
+                    it.optString("track"),
+                    it.optString("artist"),
+                    it.optString("album"),
+                    it.optString("artwork"),
+                    it.optBoolean("is_playing").toString()
+                ).joinToString("|")
+            }
+            if (visibleKey != lastVisibleKey) {
+                nowPlaying = visible
+                lastVisibleKey = visibleKey
+            }
             delay(1_000L)
         }
     }
@@ -656,7 +670,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp)
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
                 ) {
                     items(minOf(recommendations!!.length(), 10)) { index ->
                         val pick = recommendations?.optJSONObject(index)
