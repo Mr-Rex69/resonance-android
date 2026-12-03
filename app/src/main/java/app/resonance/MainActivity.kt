@@ -1453,14 +1453,14 @@ private fun ProfilePage(
 }
 
 @Composable
-private fun SectionTitle(text: String, hazeState: HazeState) {
+private fun SectionTitle(text: String, hazeState: HazeState? = LocalResonanceHazeState.current) {
     Text(
         text,
         color = MaterialTheme.colorScheme.primary,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
-        modifier = Modifier.hazeSource(hazeState)
+        modifier = hazeState?.let { Modifier.hazeSource(it) } ?: Modifier
     )
 }
 @Composable
