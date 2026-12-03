@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
+import android.util.Base64
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import coil.Coil
@@ -211,16 +212,16 @@ private fun ResonanceApp(
                 .hazeEffect(
                     state = hazeState,
                     style = HazeStyle(
-                        backgroundColor = Color(0x550D0D0D),
+                        backgroundColor = Color(0xE60D0D0D),
                         blurRadius = 20.dp,
-                        tint = HazeTint(color = Color(0xFF17231C).copy(alpha = 0.12f)),
+                        tint = HazeTint(color = Color(0xFF17231C).copy(alpha = 0.24f)),
                         noiseFactor = 0f
                     )
                 )
         ) {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Color(0x550D0D0D), RoundedCornerShape(28.dp))
+                    .background(Color(0xC90D0D0D), RoundedCornerShape(28.dp))
                     .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), RoundedCornerShape(28.dp))
                     .clip(RoundedCornerShape(28.dp))
                     .padding(8.dp),
@@ -419,26 +420,8 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                 if (artist.isNotBlank() && track.isNotBlank()) add(Triple(artist, track, item.optString("album").takeIf { it.isNotBlank() }))
             }
         }.distinctBy { it.first + "|||" + it.second }
-        val cached = store.cachedArtworkUrls(username)
-        artworkUrls = artworkUrls + cached
-        val missing = targets.filterNot { (artist, track, _) -> cached.containsKey(artist + "|||" + track) }
-        val loaded = withContext(Dispatchers.IO) {
-            val semaphore = Semaphore(4)
-            coroutineScope {
-                missing.map { (artist, track, album) ->
-                    async {
-                        semaphore.withPermit {
-                            val key = artist + "|||" + track
-                            runCatching { key to ResonanceApi().artwork(token, artist, track, album) }
-                                .getOrNull()?.let { (resolvedKey, url) ->
-                                    if (!url.isNullOrBlank()) resolvedKey to url else null
-                                }
-                        }
-                    }
-                }.awaitAll().filterNotNull().toMap()
-            }
-        }
-        store.saveArtworkUrls(username, loaded)
+        artworkUrls = artworkUrls + store.cachedArtworkUrls(username)
+        val loaded = resolveArtworkBatch(store, username, token, targets)
         artworkUrls = artworkUrls + loaded
     }
 
@@ -959,8 +942,16 @@ private fun ProfilePage(
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(76.dp).background(Color(0xFF1B3B2A), CircleShape), contentAlignment = Alignment.Center) {
                     val avatar = profileData?.optString("avatar")?.takeIf { it.isNotBlank() && it != "null" }
-                    if (avatar != null) {
-                        AsyncImage(model = avatar, contentDescription = "Profile picture",
+                    val avatarModel = remember(avatar) {
+                        if (avatar?.startsWith("data:image/") == true) {
+                            runCatching {
+                                val payload = avatar.substringAfter("base64,", "")
+                                Base64.decode(payload, Base64.DEFAULT)
+                            }.getOrNull()
+                        } else avatar
+                    }
+                    if (avatarModel != null) {
+                        AsyncImage(model = avatarModel, contentDescription = "Profile picture",
                             modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
                     } else {
                         Icon(Icons.Default.Person, null, tint = Green, modifier = Modifier.size(38.dp))
