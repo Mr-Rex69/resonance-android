@@ -3,6 +3,7 @@
 #include "discordpp.h"
 
 #include <memory>
+#include <chrono>
 #include <mutex>
 #include <string>
 
@@ -31,7 +32,7 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeInitialize(
 
 extern "C" JNIEXPORT void JNICALL
 Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
-    JNIEnv* env, jobject, jstring titleValue, jstring artistValue, jstring albumValue, jboolean playing) {
+    JNIEnv* env, jobject, jstring titleValue, jstring artistValue, jstring albumValue, jboolean playing, jlong positionMs, jlong durationMs) {
     const std::string title = fromJava(env, titleValue);
     const std::string artist = fromJava(env, artistValue);
     const std::string album = fromJava(env, albumValue);
@@ -46,6 +47,16 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
     if (!album.empty()) state += " • " + album;
     if (playing == JNI_FALSE) state = "Paused • " + state;
     activity.SetState(state);
+    if (playing == JNI_TRUE && durationMs > 0) {
+        const uint64_t now = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count());
+        const uint64_t start = now - static_cast<uint64_t>(positionMs);
+        discordpp::ActivityTimestamps timestamps;
+        timestamps.SetStart(start);
+        timestamps.SetEnd(start + static_cast<uint64_t>(durationMs));
+        activity.SetTimestamps(timestamps);
+    }
 
     client->UpdateRichPresence(activity, [](const discordpp::ClientResult&) {});
 }
