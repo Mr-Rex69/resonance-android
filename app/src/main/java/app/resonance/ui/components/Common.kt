@@ -40,8 +40,6 @@ import androidx.compose.runtime.Composable
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.runtime.staticCompositionLocalOf
-
-val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -71,6 +69,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+
+val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 @Composable
 fun BrandMark(
