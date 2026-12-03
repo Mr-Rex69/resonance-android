@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -76,7 +77,13 @@ fun BrandMark(
         modifier = modifier.size(size).clip(CircleShape).background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
-        Text("R", color = tint, fontWeight = FontWeight.Bold)
+        AsyncImage(
+            model = "file:///android_asset/resonance-logo.svg",
+            contentDescription = "Resonance",
+            modifier = Modifier.fillMaxSize().padding(size * 0.17f),
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+        )
     }
 }
 
@@ -622,7 +629,8 @@ fun DestinationTitle(
                 model = "file:///android_asset/resonance-logo.svg",
                 contentDescription = "Resonance logo",
                 modifier = Modifier.size(30.dp),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
