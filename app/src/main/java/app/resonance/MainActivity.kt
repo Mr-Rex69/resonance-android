@@ -641,7 +641,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).hazeSource(hazeState),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).background(MaterialTheme.colorScheme.background).hazeSource(hazeState),
         contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { DestinationTitle("Home", "Your music, remembered.") }
@@ -1118,7 +1118,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).hazeSource(hazeState), contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).background(MaterialTheme.colorScheme.background).hazeSource(hazeState), contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { DestinationTitle("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
