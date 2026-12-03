@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.util.Base64
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
 import coil.Coil
 import coil.decode.SvgDecoder
 import coil.ImageLoader
@@ -87,6 +88,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
         val store = SecureStore(applicationContext)
         Coil.setImageLoader(ImageLoader.Builder(applicationContext)
             .components { add(SvgDecoder.Factory()) }
@@ -237,8 +240,8 @@ private fun ResonanceApp(
         }
     }
 
-    Box(Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().hazeSource(hazeState)) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
             1 -> StatsScreen(
