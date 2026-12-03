@@ -976,6 +976,8 @@ private fun ProfilePage(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var shareNowPlaying by remember(username) { mutableStateOf(store.shareNowPlaying()) }
+    var scrobbleThreshold by remember(username) { mutableIntStateOf(store.scrobbleThresholdPercent()) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
     var profileData by remember(username) { mutableStateOf<org.json.JSONObject?>(null) }
     LaunchedEffect(username) {
         profileData = null
@@ -1061,12 +1063,37 @@ private fun ProfilePage(
                 Text(profileData?.optString("display_name")?.takeIf { !it.isNullOrBlank() && it != "null" } ?: (username ?: "Not connected"), fontWeight = FontWeight.SemiBold)
                 Text(if (username == null) "Connect your Resonance account" else "Connected to Resonance",
                     color = Muted, fontSize = 13.sp)
+                if (username != null) {
+                    val totalScrobbles = profileData?.optLong("scrobble_count", -1L) ?: -1L
+                    val createdAt = profileData?.optLong("created_at", 0L) ?: 0L
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (totalScrobbles >= 0) String.format(java.util.Locale.US, "%,d", totalScrobbles) else "—",
+                                color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("Scrobbles", color = Muted, fontSize = 10.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(store.pendingCount().toString(), color = if (store.pendingCount() > 0) Color(0xFFFFC36B) else Green,
+                                fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("Pending", color = Muted, fontSize = 10.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (createdAt > 0L) java.text.SimpleDateFormat("yyyy", java.util.Locale.getDefault()).format(java.util.Date(createdAt * 1000L)) else "—",
+                                color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("Member since", color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                }
                 if (username == null) {
                     Button(onClick = { showLogin = true }, colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Color.White)) {
                         Text("Connect account")
                     }
                 } else {
-                    OutlinedButton(onClick = onLogout) { Text("Sign out") }
+                    OutlinedButton(onClick = { showLogoutConfirm = true }) { Text("Sign out") }
                 }
             }
         }
@@ -1080,6 +1107,28 @@ private fun ProfilePage(
             SettingRow("Scrobble from apps", sourceSummary, Icons.Default.MusicNote) {
                 draftMediaApps = savedMediaApps ?: launchableApps.map { it.first }.toSet()
                 showMediaApps = true
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Scrobble after", fontWeight = FontWeight.SemiBold)
+                        Text("Percentage of the track played before it is submitted.", color = Muted, fontSize = 11.sp)
+                    }
+                    Text("$scrobbleThreshold%", color = Green, fontWeight = FontWeight.Bold)
+                }
+                Slider(
+                    value = scrobbleThreshold.toFloat(),
+                    onValueChange = { scrobbleThreshold = it.toInt() },
+                    valueRange = 10f..100f,
+                    steps = 17,
+                    onValueChangeFinished = { store.setScrobbleThresholdPercent(scrobbleThreshold) }
+                )
+                Text("Tracks with unknown duration use the default time threshold.", color = Muted, fontSize = 10.sp)
             }
         }
         if (username != null) {
@@ -1100,8 +1149,48 @@ private fun ProfilePage(
                 }
             }
         }
+        if (username != null) {
+            val privacy = listOf(
+                "Profile" to profileData?.optString("privacy_profile").orEmpty(),
+                "Listening history" to profileData?.optString("privacy_history").orEmpty(),
+                "Now playing" to profileData?.optString("privacy_nowplaying").orEmpty()
+            ).filter { it.second.isNotBlank() && it.second != "null" }
+            if (privacy.isNotEmpty()) {
+                item {
+                    Column(
+                        Modifier.fillMaxWidth().background(Surface, RoundedCornerShape(14.dp)).padding(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SectionTitle("PRIVACY")
+                        privacy.forEach { (label, value) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(label, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                Text(value.replaceFirstChar { it.uppercase() }, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        Text("Visibility is controlled by your Resonance account settings on the website.",
+                            color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
         item { SettingRow("Import listening history", "Open Resonance website importer", Icons.Default.OpenInBrowser, onOpenWebsite) }
         item { SettingRow("About", "Resonance for Android · 0.1.0", Icons.Default.Info) { } }
+    }
+
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            title = { Text("Sign out?") },
+            text = { Text("Your session will be removed from this device. Pending listens remain associated with this account.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutConfirm = false
+                    onLogout()
+                }) { Text("Sign out", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { showLogoutConfirm = false }) { Text("Cancel") } }
+        )
     }
 
     if (showMediaApps) {
