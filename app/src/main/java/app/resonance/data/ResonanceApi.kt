@@ -13,7 +13,19 @@ class ResonanceApi(
     private val baseUrl: String = "https://resonance.env.pm",
     private val client: OkHttpClient = sharedClient
 ) {
-    data class Session(val token: String, val username: String, val displayName: String?)
+    data class Session(val token: String, val username: String, val displayName: String?, val avatar: String? = null)
+
+    data class Profile(
+        val username: String,
+        val displayName: String?,
+        val avatar: String?,
+        val createdAt: Long?,
+        val isAdmin: Boolean,
+        val scrobbleCount: Long?,
+        val privacyProfile: String?,
+        val privacyHistory: String?,
+        val privacyNowPlaying: String?
+    )
 
     fun login(username: String, password: String): Session {
         val json = JSONObject().put("username", username).put("password", password)
@@ -29,7 +41,8 @@ class ResonanceApi(
             return Session(
                 token = obj.getString("token"),
                 username = user.getString("username"),
-                displayName = user.optString("display_name").takeIf { it.isNotBlank() }
+                displayName = user.optString("display_name").takeIf { it.isNotBlank() },
+                avatar = user.optString("avatar").takeIf { it.startsWith("data:image/") || it.startsWith("http", true) }
             )
         }
     }
@@ -80,7 +93,23 @@ class ResonanceApi(
         }
     }
 
-    /** Public/self profile header, including the account avatar data URL. */
+    /** Full profile model used by the native Profile screen. */
+    fun profile(token: String, username: String): Profile {
+        val json = getJson(token, "/api/v1/users/${username.encodePathSegment()}/profile")
+        return Profile(
+            username = json.optString("username").ifBlank { username },
+            displayName = json.optString("display_name").takeIf { it.isNotBlank() && it != "null" },
+            avatar = json.optString("avatar").takeIf { it.startsWith("data:image/") || it.startsWith("http", true) },
+            createdAt = json.optLong("created_at", 0L).takeIf { it > 0L },
+            isAdmin = json.optBoolean("is_admin", false),
+            scrobbleCount = if (json.has("scrobble_count")) json.optLong("scrobble_count", 0L) else null,
+            privacyProfile = json.optString("privacy_profile").takeIf { it.isNotBlank() && it != "null" },
+            privacyHistory = json.optString("privacy_history").takeIf { it.isNotBlank() && it != "null" },
+            privacyNowPlaying = json.optString("privacy_nowplaying").takeIf { it.isNotBlank() && it != "null" }
+        )
+    }
+
+    /** Raw profile response retained for compatibility with existing screens. */
     fun userProfile(token: String, username: String): JSONObject =
         getJson(token, "/api/v1/users/${username.encodePathSegment()}/profile")
 
