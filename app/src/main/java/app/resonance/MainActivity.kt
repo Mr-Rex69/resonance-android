@@ -639,8 +639,10 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
             item { EmptyState("Your recommendations will appear after Resonance has enough listening data.") }
         } else {
             item {
-                val recommendationListState = rememberLazyListState()
-                LazyRow(
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val recommendationCardWidth = maxWidth - 40.dp
+                    val recommendationListState = rememberLazyListState()
+                    LazyRow(
                     state = recommendationListState,
                     flingBehavior = rememberSnapFlingBehavior(recommendationListState),
                     modifier = Modifier.fillMaxWidth(),
@@ -655,7 +657,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             val trackName = pick.optString("track", "Unknown track")
                             val artwork = artworkUrls["$artistName|||$trackName"]
                             Column(
-                                Modifier.width(164.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
+                                Modifier.width(recommendationCardWidth).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
                                     .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
                                     .padding(11.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -686,6 +688,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
