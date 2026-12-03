@@ -303,7 +303,7 @@ private fun ResonanceApp(
                         if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
                         RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp)
                     )
-                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
                         RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
                     .clip(RoundedCornerShape(if (floatingNavigationBarEnabled) 28.dp else 0.dp))
                     .padding(8.dp),
@@ -630,7 +630,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             val artwork = artworkUrls["$artistName|||$trackName"]
                             Column(
                                 Modifier.width(164.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
-                                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
                                     .padding(11.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -900,10 +900,10 @@ private fun ActivityHeatmap(activity: org.json.JSONObject?) {
                             for (weekIndex in 0 until weeks.length()) {
                                 val count = weeks.optJSONArray(weekIndex)?.optInt(dayIndex, 0) ?: 0
                                 val shade = when {
-                                    count <= 0 -> Color(0xFF26312A)
-                                    count.toFloat() / maxCount >= 0.75f -> Color(0xFF14A756)
-                                    count.toFloat() / maxCount >= 0.4f -> Color(0xFF0B7139)
-                                    else -> Color(0xFF04411F)
+                                    count <= 0 -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                    count.toFloat() / maxCount >= 0.75f -> MaterialTheme.colorScheme.primary
+                                    count.toFloat() / maxCount >= 0.4f -> MaterialTheme.colorScheme.primary.copy(alpha = 0.68f)
+                                    else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.36f)
                                 }
                                 Box(Modifier.size(9.dp).background(shade, RoundedCornerShape(2.dp)))
                             }
@@ -1063,7 +1063,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
                     else Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(track, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1); Text(artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
+                    Text(track, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1); Text(artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
                     if (album.isNotBlank() && album != "null") Text(album, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp) }
                 Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp) }
         } } }
@@ -1199,7 +1199,7 @@ private fun ProfilePage(
                     }
                 }
                 if (username == null) {
-                    Button(onClick = { showLogin = true }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)) {
+                    Button(onClick = { showLogin = true }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onSurface)) {
                         Text("Connect account")
                     }
                 } else {
@@ -1248,7 +1248,7 @@ private fun ProfilePage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Share Now Playing", fontWeight = FontWeight.SemiBold, color = Color.White)
+                        Text("Share Now Playing", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         Text("Publish your current track to Resonance. Your account privacy settings control who can see it. Off by default.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
