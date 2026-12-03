@@ -34,6 +34,16 @@ class SecureStore(context: Context) {
         prefs.edit().putBoolean("share_now_playing_$user", enabled).apply()
     }
 
+    /** Playback percentage required before a detected track is scrobbled. */
+    fun scrobbleThresholdPercent(): Int =
+        prefs.getInt("scrobble_threshold_percent", 50).coerceIn(10, 100)
+
+    fun setScrobbleThresholdPercent(percent: Int) {
+        prefs.edit().putInt("scrobble_threshold_percent", percent.coerceIn(10, 100)).apply()
+    }
+
+    fun pendingCount(): Int = pending().length
+
     /** Null means the user has not configured a source filter yet (allow all apps). */
     fun selectedMediaPackages(): Set<String>? {
         if (!prefs.getBoolean("media_sources_configured", false)) return null
