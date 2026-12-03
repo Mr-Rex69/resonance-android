@@ -83,6 +83,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.unit.dp
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
@@ -124,6 +126,7 @@ fun ProfileScreen(
     floatingNavigationBarBlurEnabled: Boolean,
     onFloatingNavigationBarBlurChange: (Boolean) -> Unit,
     floatingBarBottomPadding: Dp,
+    hazeState: HazeState,
     serverUrl: String,
     onEnableDetection: () -> Unit,
     onOpenWebsite: () -> Unit,
@@ -173,7 +176,7 @@ fun ProfileScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(hazeState),
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
