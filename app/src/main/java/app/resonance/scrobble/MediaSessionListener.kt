@@ -43,10 +43,12 @@ class MediaSessionListener : NotificationListenerService() {
     private var currentSource = ""
     private var lastPlaybackPositionMs = -1L
     private var currentArtwork = ""
+    private var currentDiscordArtworkUrl = ""
     private var lastPublishedKey: String? = null
     private var lastPublishedAtMs = 0L
     private var remotePresenceActive = false
     private val presenceExecutor = Executors.newSingleThreadExecutor()
+    private val discordArtworkExecutor = Executors.newSingleThreadExecutor()
     private var discordPumpRunning = false
     private var discordHeartbeatRunning = false
     private val discordCallbackPump = object : Runnable {
@@ -167,6 +169,10 @@ class MediaSessionListener : NotificationListenerService() {
             currentDurationMs = duration
             currentSource = active.packageName
             currentArtwork = resolveArtwork(metadata)
+            currentDiscordArtworkUrl = ""
+            if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+                resolveDiscordArtworkAsync(artist, title, currentAlbum, key)
+            }
             val thresholdPercent = SecureStore(applicationContext).scrobbleThresholdPercent()
             thresholdMs = duration?.let {
                 minOf(TimeUnit.MINUTES.toMillis(4), (it * thresholdPercent / 100L).coerceAtLeast(1_000L))
@@ -318,6 +324,7 @@ class MediaSessionListener : NotificationListenerService() {
             .put("track", currentTitle)
             .put("album", currentAlbum ?: JSONObject.NULL)
             .put("artwork", currentArtwork)
+            .put("discord_artwork", currentDiscordArtworkUrl)
             .put("duration_ms", currentDurationMs ?: JSONObject.NULL)
             .put("position_ms", position)
             .put("is_playing", isPlaying)
@@ -381,6 +388,7 @@ class MediaSessionListener : NotificationListenerService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        discordArtworkExecutor.shutdownNow()
         discordPumpRunning = false
         discordHeartbeatRunning = false
         controller?.unregisterCallback(callback)
