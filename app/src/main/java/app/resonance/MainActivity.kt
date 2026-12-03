@@ -34,8 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -239,6 +237,7 @@ private fun ResonanceApp(
     // Android launchers may terminate the activity while component states change.
 
     LaunchedEffect(context) {
+        var lastVisibleKey: String? = null
         while (true) {
             val raw = context.getSharedPreferences(
                 app.resonance.scrobble.MediaSessionListener.NOW_PLAYING_PREFS,
@@ -246,7 +245,20 @@ private fun ResonanceApp(
             ).getString("snapshot", null)
             val parsed = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             val age = parsed?.optLong("updated_at", 0L)?.let { System.currentTimeMillis() - it } ?: Long.MAX_VALUE
-            floatingNowPlaying = parsed?.takeIf { age in 0..8_000L }
+            val visible = parsed?.takeIf { age in 0..8_000L }
+            val visibleKey = visible?.let {
+                listOf(
+                    it.optString("track"),
+                    it.optString("artist"),
+                    it.optString("album"),
+                    it.optString("artwork"),
+                    it.optBoolean("is_playing").toString()
+                ).joinToString("|")
+            }
+            if (visibleKey != lastVisibleKey) {
+                floatingNowPlaying = visible
+                lastVisibleKey = visibleKey
+            }
             delay(1_000L)
         }
     }
@@ -639,12 +651,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
             item { EmptyState("Your recommendations will appear after Resonance has enough listening data.") }
         } else {
             item {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val recommendationCardWidth = maxWidth - 40.dp
-                    val recommendationListState = rememberLazyListState()
-                    LazyRow(
-                    state = recommendationListState,
-                    flingBehavior = rememberSnapFlingBehavior(recommendationListState),
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp)
@@ -657,7 +664,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             val trackName = pick.optString("track", "Unknown track")
                             val artwork = artworkUrls["$artistName|||$trackName"]
                             Column(
-                                Modifier.width(recommendationCardWidth).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
+                                Modifier.width(164.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp))
                                     .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
                                     .padding(11.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -689,8 +696,6 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             }
                         }
                     }
-                    }
-                }
             }
         }
         item { SectionTitle("TODAY") }
