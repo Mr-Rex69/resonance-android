@@ -11,7 +11,7 @@ object DiscordRichPresence {
     private var lastSentAt = 0L
 
     private external fun nativeInitialize()
-    private external fun nativeUpdate(title: String, artist: String, album: String, playing: Boolean)
+    private external fun nativeUpdate(title: String, artist: String, album: String, playing: Boolean, positionMs: Long, durationMs: Long)
     private external fun nativeClear()
     private external fun nativeRunCallbacks()
 
@@ -27,14 +27,14 @@ object DiscordRichPresence {
     }
 
     @Synchronized
-    fun update(title: String, artist: String, album: String?, playing: Boolean) {
+    fun update(title: String, artist: String, album: String?, playing: Boolean, positionMs: Long, durationMs: Long?) {
         if (!initialized || title.isBlank() || artist.isBlank()) return
         val safeAlbum = album.orEmpty()
         val key = "$title|$artist|$safeAlbum|$playing"
         val now = System.currentTimeMillis()
         if (key == lastKey && now - lastSentAt < HEARTBEAT_MS) return
         runCatching {
-            nativeUpdate(title, artist, safeAlbum, playing)
+            nativeUpdate(title, artist, safeAlbum, playing, positionMs.coerceAtLeast(0L), durationMs ?: 0L)
             lastKey = key
             lastSentAt = now
         }
@@ -42,7 +42,7 @@ object DiscordRichPresence {
 
     @Synchronized
     fun clear() {
-        if (initialized) runCatching { nativeClear() }
+        if (initialized) runCatching { nativeClear(); nativeRunCallbacks() }
         lastKey = ""
         lastSentAt = 0L
     }
