@@ -42,8 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -127,16 +125,14 @@ fun SectionHeader(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                modifier = Modifier
             )
             if (!supporting.isNullOrBlank()) {
                 Text(
                     text = supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp).graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    }
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
         }
@@ -150,7 +146,7 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = Material
         text = text.uppercase(Locale.getDefault()),
         style = MaterialTheme.typography.labelSmall,
         color = color,
-        modifier = modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        modifier = modifier
     )
 }
 
@@ -642,13 +638,13 @@ fun DestinationTitle(
             Text(
                 title,
                 style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                modifier = Modifier
             )
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                modifier = Modifier
             )
         }
         trailing?.invoke()
