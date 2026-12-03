@@ -4,9 +4,9 @@
     android:height="108dp"
     android:viewportWidth="200"
     android:viewportHeight="200">
-    <group android:scaleX="0.75" android:scaleY="0.75"
+    <group android:scaleX="0.72" android:scaleY="0.72"
         android:pivotX="100" android:pivotY="100"
-        android:translateX="-46" android:translateY="-46">
+        >
         <group android:translateX="-4">
             <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF"
                 android:strokeWidth="6" android:strokeLineJoin="round"
