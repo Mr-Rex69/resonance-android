@@ -698,6 +698,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             }
                         }
                     }
+                }
             }
         }
         item { SectionTitle("TODAY") }
