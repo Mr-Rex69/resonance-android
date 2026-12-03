@@ -682,6 +682,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
             }
         }
     }
+    }
 }
 @Composable
 private fun RecentScrobbleOrbit(recent: org.json.JSONArray, artworkUrls: Map<String, String>) {
@@ -878,6 +879,7 @@ private fun StatsPage(modifier: Modifier, store: SecureStore, username: String?)
             }
         }
         if (error != null && recap != null) item { Text(error ?: "", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+    }
     }
 }
 
@@ -1087,7 +1089,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         if (error != null && listens != null) item { Text("Couldn't refresh. Showing saved history.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
     }
     }
-}}
+}
 @Composable
 private fun ProfilePage(
     modifier: Modifier,
