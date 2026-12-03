@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalContentColor
+import app.resonance.ui.components.DestinationTitle
 import app.resonance.ui.screens.ProfileScreen
 import app.resonance.ui.screens.StatsScreen
 import app.resonance.ui.theme.AccentOption
@@ -595,10 +596,10 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp),
-        contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp, bottom = 160.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        item { PageHeader("Home", "Your music, remembered.") }
+        item { DestinationTitle("Home", "Your music, remembered.") }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1072,8 +1073,8 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { PageHeader("History", "Your latest listening activity.") }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { DestinationTitle("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
         else if (error != null && listens == null) item { EmptyState(error ?: "Unable to load history") }
