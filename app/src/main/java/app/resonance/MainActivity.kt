@@ -27,6 +27,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -234,7 +237,7 @@ private fun ResonanceApp(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().statusBarsPadding().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
@@ -449,6 +452,7 @@ private suspend fun resolveArtworkBatch(
     return cached + loaded
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit) {
     var recent by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -578,7 +582,12 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         }
     }
 
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp),
+    PullToRefreshBox(
+        isRefreshing = loadingRecommendations,
+        onRefresh = { if (username != null) refreshKey++ },
+        modifier = modifier.fillMaxSize()
+    ) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp),
         contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { PageHeader("Home", "Your music, remembered.") }
@@ -1011,7 +1020,8 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
             }
         }
     }
-}
+    }
+}}
 
 @Composable
 private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String?) {
@@ -1019,7 +1029,8 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var historyArtwork by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    LaunchedEffect(username) {
+    var refreshKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(username, refreshKey) {
         if (username == null) { listens = null; return@LaunchedEffect }
         store.cachedHistory(username)?.let { listens = it }
         val token = store.token() ?: return@LaunchedEffect
@@ -1047,7 +1058,12 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         }
         historyArtwork = resolveArtworkBatch(store, username, token, targets)
     }
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PullToRefreshBox(
+        isRefreshing = loading,
+        onRefresh = { if (username != null) refreshKey++ },
+        modifier = modifier.fillMaxSize()
+    ) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 10.dp, bottom = 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PageHeader("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
@@ -1069,7 +1085,8 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         } } }
         if (error != null && listens != null) item { Text("Couldn't refresh. Showing saved history.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
     }
-}
+    }
+}}
 @Composable
 private fun ProfilePage(
     modifier: Modifier,
