@@ -1,5 +1,6 @@
 #include <jni.h>
-#include <discordpp.h>
+#define DISCORDPP_IMPLEMENTATION
+#include "discordpp.h"
 
 #include <memory>
 #include <mutex>
@@ -60,5 +61,5 @@ extern "C" JNIEXPORT void JNICALL
 Java_app_resonance_scrobble_DiscordRichPresence_nativeRunCallbacks(
     JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(clientMutex);
-    if (client) client->RunCallbacks();
+    if (client) discordpp::RunCallbacks();
 }
