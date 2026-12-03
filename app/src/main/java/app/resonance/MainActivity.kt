@@ -8,6 +8,7 @@ import android.util.Base64
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import coil.Coil
+import coil.decode.SvgDecoder
 import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = SecureStore(applicationContext)
         Coil.setImageLoader(ImageLoader.Builder(applicationContext)
+            .components { add(SvgDecoder.Factory()) }
             .memoryCache { MemoryCache.Builder(applicationContext).maxSizePercent(0.25).build() }
             .diskCache { DiskCache.Builder().directory(cacheDir.resolve("resonance-artwork")).maxSizeBytes(250L * 1024L * 1024L).build() }
             .crossfade(120)
