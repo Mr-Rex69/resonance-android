@@ -229,18 +229,8 @@ private fun ResonanceApp(
         }
         profileLoading = false
     }
-    LaunchedEffect(accentKey) {
-        val packageManager = context.packageManager
-        AccentOption.all.forEach { option ->
-            val component = ComponentName(context, "app.resonance.Launcher${option.name}")
-            packageManager.setComponentEnabledSetting(
-                component,
-                if (option.key == accentKey) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                android.content.pm.PackageManager.DONT_KILL_APP
-            )
-        }
-    }
+    // Launcher aliases are intentionally not toggled during a live theme change:
+    // Android launchers may terminate the activity while component states change.
 
     LaunchedEffect(context) {
         while (true) {
@@ -332,13 +322,13 @@ private fun ResonanceApp(
             ) {
             if (floatingNowPlaying != null) {
                 Row(
-                    Modifier.fillMaxWidth().background(Color(0xFF1B2820), RoundedCornerShape(18.dp))
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(18.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val artwork = floatingNowPlaying?.optString("artwork")?.takeIf { it.isNotBlank() && it != "null" }
                     val remoteArtwork = floatingArtworkUrl
-                    Box(Modifier.size(42.dp).background(Color(0xFF294634), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
                         if (artwork != null || remoteArtwork != null) {
                             AsyncImage(model = artwork?.let { if (it.startsWith("/")) java.io.File(it) else it } ?: remoteArtwork,
                                 contentDescription = "Now playing album art", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -663,7 +653,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                             ) {
                                 Box(
                                     Modifier.fillMaxWidth().aspectRatio(1f)
-                                        .background(Color(0xFF24372C), RoundedCornerShape(13.dp)),
+                                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(13.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (artwork != null) {
@@ -682,7 +672,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                                     Text(String.format(java.util.Locale.US, "%.0f%%", score * 100),
                                         color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
-                                Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF29342D), RoundedCornerShape(4.dp))) {
+                                Box(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))) {
                                     Box(Modifier.fillMaxWidth(score.toFloat()).height(3.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)))
                                 }
                             }
@@ -711,7 +701,7 @@ private fun RecentScrobbleOrbit(recent: org.json.JSONArray, artworkUrls: Map<Str
             val track = first.optString("track", "Unknown track")
             val artist = first.optString("artist", "Unknown artist")
             val art = artworkUrls[artist + "|||" + track]
-            Column(Modifier.fillMaxWidth().background(Color(0xFF17241C), RoundedCornerShape(22.dp)).padding(16.dp),
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(22.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("LATEST LISTEN", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
@@ -751,7 +741,7 @@ private fun RecentMiniTile(item: org.json.JSONObject?, artworkUrls: Map<String, 
     Row(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(13.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         if (art != null) AsyncImage(model = art, contentDescription = null,
             modifier = Modifier.size(38.dp).background(MaterialTheme.colorScheme.background, RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
-        else Box(Modifier.size(38.dp).background(Color(0xFF24372C), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        else Box(Modifier.size(38.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
             Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(7.dp))
@@ -971,10 +961,10 @@ private fun ListeningClock(clock: org.json.JSONArray?) {
                         for (day in 0..6) {
                             val count = days?.optInt(day, 0) ?: 0
                             val shade = when {
-                                count <= 0 -> Color(0xFF202923)
-                                count.toFloat() / maxCount >= 0.75f -> Color(0xFF14A756)
-                                count.toFloat() / maxCount >= 0.4f -> Color(0xFF0B7139)
-                                else -> Color(0xFF04411F)
+                                count <= 0 -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                count.toFloat() / maxCount >= 0.75f -> MaterialTheme.colorScheme.primary
+                                count.toFloat() / maxCount >= 0.4f -> MaterialTheme.colorScheme.primary.copy(alpha = 0.68f)
+                                else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
                             }
                             Box(Modifier.weight(1f).fillMaxWidth().aspectRatio(1f)
                                 .background(shade, RoundedCornerShape(2.dp)))
@@ -1019,11 +1009,11 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
                         val artwork = artworkUrls[artKey]
                         if (artwork != null) {
                             AsyncImage(model = artwork, contentDescription = "$name artwork",
-                                modifier = Modifier.size(42.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)),
+                                modifier = Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)),
                                 contentScale = ContentScale.Crop)
                             Spacer(Modifier.width(10.dp))
                         } else {
-                            Box(Modifier.size(42.dp).background(Color(0xFF24372C), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                             }
                             Spacer(Modifier.width(10.dp))
@@ -1034,7 +1024,7 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
                         }
                         Text("$plays", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                     }
-                    if (index < minOf(items.length(), 5) - 1) Divider(color = Color(0xFF26332B))
+                    if (index < minOf(items.length(), 5) - 1) Divider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
@@ -1189,7 +1179,7 @@ private fun ProfilePage(
         item {
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(18.dp)).padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(76.dp).background(Color(0xFF1B3B2A), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(76.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
                     val avatar = profileData?.optString("avatar")?.takeIf { it.isNotBlank() && it != "null" }
                     val avatarModel = remember(avatar) {
                         if (avatar?.startsWith("data:image/") == true) {
@@ -1354,7 +1344,7 @@ private fun ProfilePage(
                                 draftMediaApps = if (checked) launchableApps.map { it.first }.toSet() else emptySet()
                             })
                     }
-                    Divider(color = Color(0xFF26332B))
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
                     LazyColumn(Modifier.heightIn(max = 420.dp)) {
                         items(launchableApps, key = { it.first }) { (packageName, appLabel) ->
                             Row(Modifier.fillMaxWidth().clickable {
@@ -1435,7 +1425,7 @@ private fun FilterRow(options: List<String>, selected: String, onSelect: (String
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(24.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { option ->
             val active = option == selected
-            Text(option, modifier = Modifier.weight(1f).background(if (active) Color(0xFF164B32) else Color.Transparent, RoundedCornerShape(20.dp))
+            Text(option, modifier = Modifier.weight(1f).background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(20.dp))
                 .clickable { onSelect(option) }.padding(vertical = 10.dp),
                 color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
