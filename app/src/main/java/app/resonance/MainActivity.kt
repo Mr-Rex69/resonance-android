@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         val store = SecureStore(applicationContext)
         Coil.setImageLoader(ImageLoader.Builder(applicationContext)
             .components { add(SvgDecoder.Factory()) }
