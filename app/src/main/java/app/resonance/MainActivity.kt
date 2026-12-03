@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalContentColor
 import app.resonance.ui.components.DestinationTitle
+import app.resonance.ui.components.LocalResonanceHazeState
 import app.resonance.ui.screens.ProfileScreen
 import app.resonance.ui.screens.StatsScreen
 import app.resonance.ui.theme.AccentOption
@@ -263,6 +264,7 @@ private fun ResonanceApp(
         }
     }
 
+    CompositionLocalProvider(LocalResonanceHazeState provides hazeState) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize()) {
         when (selected) {
@@ -405,6 +407,7 @@ private fun ResonanceApp(
             }
             }
         }
+    }
     }
 
     if (showLogin) {
