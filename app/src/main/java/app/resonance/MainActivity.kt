@@ -264,17 +264,18 @@ private fun ResonanceApp(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+        Box(Modifier.fillMaxSize()) {
         when (selected) {
-            0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection)
+            0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection, hazeState)
             1 -> StatsScreen(
                 store = store,
                 username = username,
                 serverHost = "resonance.env.pm",
                 floatingBarBottomPadding = 160.dp,
+                hazeState = hazeState,
                 onRequestLogin = { selected = 3; showLogin = true }
             )
-            2 -> HistoryPage(Modifier.fillMaxSize(), store, username)
+            2 -> HistoryPage(Modifier.fillMaxSize(), store, username, hazeState)
             else -> ProfileScreen(
                 store = store,
                 username = username,
@@ -299,6 +300,7 @@ private fun ResonanceApp(
                     store.setFloatingNavigationBarBlurEnabled(it)
                 },
                 floatingBarBottomPadding = 160.dp,
+                hazeState = hazeState,
                 serverUrl = "https://resonance.env.pm",
                 onEnableDetection = onEnableDetection,
                 onOpenWebsite = onOpenWebsite,
@@ -328,7 +330,7 @@ private fun ResonanceApp(
                                 )
                             ) else Modifier.background(Color(0xF20D0D0D))
                         )
-                    } else Modifier
+                    } else Modifier.background(Color(0xF20D0D0D))
                 )
         ) {
             Column(
@@ -492,7 +494,7 @@ private suspend fun resolveArtworkBatch(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit) {
+private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit, hazeState: HazeState) {
     var recent by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var today by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var recommendations by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -639,7 +641,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).hazeSource(hazeState),
         contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { DestinationTitle("Home", "Your music, remembered.") }
@@ -1077,7 +1079,7 @@ private fun RankedSection(title: String, items: org.json.JSONArray?, key: String
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String?) {
+private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String?, hazeState: HazeState) {
     var listens by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -1116,7 +1118,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).hazeSource(hazeState), contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { DestinationTitle("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
