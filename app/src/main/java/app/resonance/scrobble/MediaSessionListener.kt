@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import app.resonance.data.ScrobbleWorker
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
+import app.resonance.scrobble.DiscordRichPresence
 import org.json.JSONObject
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -230,10 +231,17 @@ class MediaSessionListener : NotificationListenerService() {
             .put("updated_at", System.currentTimeMillis())
             .toString()).apply()
         publishPresence(isPlaying)
+        val store = SecureStore(applicationContext)
+        if (store.shareDiscordRichPresence()) {
+            DiscordRichPresence.update(currentTitle, currentArtist, currentAlbum, isPlaying)
+            DiscordRichPresence.pumpCallbacks()
+        }
     }
 
     private fun clearNowPlaying() {
         publishPresence(false)
+        DiscordRichPresence.clear()
+        DiscordRichPresence.pumpCallbacks()
         getSharedPreferences(NOW_PLAYING_PREFS, MODE_PRIVATE).edit().remove("snapshot").apply()
     }
 
