@@ -56,6 +56,12 @@ android {
             cmake { cppFlags += "-std=c++20" }
         }
     }
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
     buildFeatures {
         compose = true
         prefab = true
