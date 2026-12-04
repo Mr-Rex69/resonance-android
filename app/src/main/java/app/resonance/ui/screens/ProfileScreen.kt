@@ -1,5 +1,6 @@
 package app.resonance.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -209,6 +210,7 @@ fun ProfileScreen(
                             if (!enabled) {
                                 DiscordRichPresence.clear()
                             } else {
+                                (context as? Activity)?.let { DiscordRichPresence.initialize(it) }
                                 val snapshot = context.getSharedPreferences(
                                     "resonance_now_playing",
                                     android.content.Context.MODE_PRIVATE
