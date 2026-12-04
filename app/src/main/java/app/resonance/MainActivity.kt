@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalContentColor
 import app.resonance.ui.components.DestinationTitle
+import app.resonance.ui.components.ResonanceBackdrop
 import app.resonance.ui.components.LocalResonanceHazeState
 import app.resonance.ui.screens.ProfileScreen
 import app.resonance.ui.screens.StatsScreen
@@ -266,6 +267,7 @@ private fun ResonanceApp(
 
     CompositionLocalProvider(LocalResonanceHazeState provides hazeState) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        ResonanceBackdrop(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize()) {
         when (selected) {
             0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection, hazeState)
@@ -325,9 +327,9 @@ private fun ResonanceApp(
                             if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
                                 state = hazeState,
                                 style = HazeStyle(
-                                    backgroundColor = Color(0xA60D0D0D),
-                                    blurRadius = 22.dp,
-                                    tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                                    backgroundColor = if (LocalResonanceDarkTheme.current) Color(0xA6101012) else Color(0xBFF6F3EC),
+                                    blurRadius = 26.dp,
+                                    tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = if (LocalResonanceDarkTheme.current) 0.18f else 0.10f)),
                                     noiseFactor = 0f
                                 )
                             ) else Modifier.background(Color(0xF20D0D0D))
@@ -341,7 +343,7 @@ private fun ResonanceApp(
                         if (floatingNavigationBarEnabled) {
                             Modifier
                                 .background(
-                                    if (floatingNavigationBarBlurEnabled) Color(0x880D0D0D) else Color(0xF20D0D0D),
+                                    if (floatingNavigationBarBlurEnabled) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.62f else 0.72f) else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.97f),
                                     RoundedCornerShape(28.dp)
                                 )
                                 .border(
@@ -356,7 +358,7 @@ private fun ResonanceApp(
             ) {
             if (floatingNowPlaying != null) {
                 Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(18.dp))
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (LocalResonanceDarkTheme.current) 0.78f else 0.88f), RoundedCornerShape(18.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -644,7 +646,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hazeSource(hazeState),
+    LazyColumn(Modifier.fillMaxSize().hazeSource(hazeState),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { DestinationTitle("Home", "Your music, remembered.") }
@@ -1121,7 +1123,7 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         onRefresh = { if (username != null) refreshKey++ },
         modifier = modifier.fillMaxSize()
     ) {
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hazeSource(hazeState), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().hazeSource(hazeState), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp, bottom = 28.dp + 160.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { DestinationTitle("History", "Your latest listening activity.") }
         if (username == null) item { EmptyState("Connect your Resonance account to see your listening history.") }
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
