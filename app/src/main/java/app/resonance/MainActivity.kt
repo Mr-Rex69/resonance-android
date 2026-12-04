@@ -1,6 +1,7 @@
 package app.resonance
 
 import android.content.Intent
+import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
@@ -77,6 +78,7 @@ import kotlinx.coroutines.sync.withPermit
 
 class MainActivity : ComponentActivity() {
     private var detectionAccessGranted by mutableStateOf(false)
+    private var resonanceImageLoader: ImageLoader? = null
 
     private fun updateDetectionAccess() {
         val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
@@ -88,23 +90,35 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        DiscordRichPresence.initialize(this)
+        if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+            DiscordRichPresence.initialize(this)
+        }
         updateDetectionAccess()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            resonanceImageLoader?.memoryCache?.clear()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DiscordRichPresence.initialize(this)
+        if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+            DiscordRichPresence.initialize(this)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         val store = SecureStore(applicationContext)
-        Coil.setImageLoader(ImageLoader.Builder(applicationContext)
+        resonanceImageLoader = ImageLoader.Builder(applicationContext)
             .components { add(SvgDecoder.Factory()) }
-            .memoryCache { MemoryCache.Builder(applicationContext).maxSizePercent(0.25).build() }
+            .memoryCache { MemoryCache.Builder(applicationContext).maxSizePercent(0.08).build() }
             .diskCache { DiskCache.Builder().directory(cacheDir.resolve("resonance-artwork")).maxSizeBytes(250L * 1024L * 1024L).build() }
             .crossfade(120)
-            .build())
+            .build()
+        Coil.setImageLoader(resonanceImageLoader!!)
         setContent {
             var accentKey by remember { mutableStateOf(store.accentKey() ?: "emerald") }
             var themeModeKey by remember { mutableStateOf(store.themeModeKey() ?: "dark") }
