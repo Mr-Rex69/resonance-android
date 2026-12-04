@@ -41,6 +41,8 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
     const std::string album = fromJava(env, albumValue);
     const std::string artworkUrl = fromJava(env, artworkValue);
     if (title.empty() || artist.empty()) return;
+    __android_log_print(ANDROID_LOG_INFO, "ResonanceDiscord",
+        "Publishing track update: %s — %s", title.c_str(), artist.c_str());
 
     std::lock_guard<std::mutex> lock(clientMutex);
     if (!client) return;
@@ -59,13 +61,16 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
         activity.SetAssets(assets);
     }
     if (playing == JNI_TRUE && durationMs > 0) {
+        // Discord Rich Presence timestamps are Unix seconds, not milliseconds.
         const uint64_t now = static_cast<uint64_t>(
-            std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count());
-        const uint64_t start = now - static_cast<uint64_t>(positionMs);
+        const uint64_t positionSeconds = static_cast<uint64_t>(positionMs / 1000);
+        const uint64_t durationSeconds = static_cast<uint64_t>(durationMs / 1000);
+        const uint64_t start = now > positionSeconds ? now - positionSeconds : 0;
         discordpp::ActivityTimestamps timestamps;
         timestamps.SetStart(start);
-        timestamps.SetEnd(start + static_cast<uint64_t>(durationMs));
+        timestamps.SetEnd(start + durationSeconds);
         activity.SetTimestamps(timestamps);
     }
 
