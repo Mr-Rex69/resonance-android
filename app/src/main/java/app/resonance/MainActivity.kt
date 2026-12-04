@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import app.resonance.data.GithubUpdateManager
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
 import app.resonance.scrobble.DiscordRichPresence
@@ -180,6 +181,28 @@ private fun ResonanceApp(
     onOpenWebsite: () -> Unit
 ) {
     var selected by remember { mutableIntStateOf(0) }
+    var startupUpdate by remember { mutableStateOf<GithubUpdateManager.Release?>(null) }
+    LaunchedEffect(Unit) {
+        startupUpdate = withContext(Dispatchers.IO) {
+            runCatching { GithubUpdateManager.checkForUpdate(BuildConfig.VERSION_NAME) }.getOrNull()
+        }
+    }
+    startupUpdate?.let { release ->
+        AlertDialog(
+            onDismissRequest = { startupUpdate = null },
+            title = { Text("Resonance update available") },
+            text = { Text("Version ${release.version} is ready. Open Profile to download and install it.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    selected = 3
+                    startupUpdate = null
+                }) { Text("View update") }
+            },
+            dismissButton = {
+                TextButton(onClick = { startupUpdate = null }) { Text("Later") }
+            }
+        )
+    }
     var username by remember { mutableStateOf(store.username()) }
     val tabs = listOf("Home", "Stats", "History", "Profile")
     val icons = listOf(Icons.Default.Home, Icons.Default.BarChart, Icons.Default.History, Icons.Default.Person)
