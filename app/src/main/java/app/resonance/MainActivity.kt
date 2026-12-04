@@ -113,6 +113,14 @@ class MainActivity : ComponentActivity() {
                 accent = AccentOption.fromKey(accentKey),
                 mode = ThemeMode.fromKey(themeModeKey)
             ) {
+                SideEffect {
+                    val lightSystemBars = !LocalResonanceDarkTheme.current
+                    window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+                    val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+                    insetsController.isAppearanceLightStatusBars = lightSystemBars
+                    insetsController.isAppearanceLightNavigationBars = lightSystemBars
+                }
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onBackground
                 ) {
@@ -333,7 +341,7 @@ private fun ResonanceApp(
                                     tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = if (LocalResonanceDarkTheme.current) 0.18f else 0.10f)),
                                     noiseFactor = 0f
                                 )
-                            ) else Modifier.background(Color(0xF20D0D0D))
+                            ) else Modifier.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.96f else 0.94f))
                         )
                     } else Modifier.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.96f else 0.94f))
                 )
