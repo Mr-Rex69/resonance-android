@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
@@ -174,7 +177,7 @@ fun CommunityScreen(
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = 2.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp,
                 bottom = 28.dp + floatingBarBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -671,7 +674,7 @@ fun CommunityScreen(
         contentPadding = PaddingValues(
             start = 20.dp,
             end = 20.dp,
-            top = 2.dp,
+            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 2.dp,
             bottom = 28.dp + floatingBarBottomPadding
         ),
         verticalArrangement = Arrangement.spacedBy(
