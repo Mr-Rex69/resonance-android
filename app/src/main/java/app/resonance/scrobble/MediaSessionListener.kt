@@ -58,7 +58,7 @@ class MediaSessionListener : NotificationListenerService() {
                 return
             }
             DiscordRichPresence.pumpCallbacks()
-            handler.postDelayed(this, 100L)
+            handler.postDelayed(this, 1_000L)
         }
     }
 
@@ -225,7 +225,7 @@ class MediaSessionListener : NotificationListenerService() {
 
     private fun schedulePositionPoll() {
         handler.removeCallbacks(positionPoll)
-        handler.postDelayed(positionPoll, 1_000L)
+        handler.postDelayed(positionPoll, 2_000L)
     }
 
     private val positionPoll = Runnable {
