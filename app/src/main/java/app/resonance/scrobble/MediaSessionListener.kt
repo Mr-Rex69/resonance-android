@@ -90,14 +90,14 @@ class MediaSessionListener : NotificationListenerService() {
                 estimatedPosition(state),
                 currentDurationMs
             )
-            handler.postDelayed(this, TimeUnit.MINUTES.toMillis(3))
+            handler.postDelayed(this, TimeUnit.SECONDS.toMillis(20))
         }
     }
 
     private fun ensureDiscordHeartbeat() {
         if (!discordHeartbeatRunning) {
             discordHeartbeatRunning = true
-            handler.postDelayed(discordHeartbeat, TimeUnit.MINUTES.toMillis(3))
+            handler.postDelayed(discordHeartbeat, TimeUnit.SECONDS.toMillis(20))
         }
     }
 
@@ -201,7 +201,7 @@ class MediaSessionListener : NotificationListenerService() {
             accumulateAndPause()
             handler.removeCallbacks(positionPoll)
             if (state.state == PlaybackState.STATE_PAUSED) {
-                handler.postDelayed(positionPoll, TimeUnit.MINUTES.toMillis(3))
+                handler.postDelayed(positionPoll, TimeUnit.SECONDS.toMillis(20))
             }
         }
     }
