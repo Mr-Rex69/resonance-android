@@ -47,6 +47,7 @@ import app.resonance.ui.components.LocalResonanceHazeState
 import app.resonance.ui.screens.ProfileScreen
 import app.resonance.ui.screens.StatsScreen
 import app.resonance.ui.theme.AccentOption
+import app.resonance.ui.theme.LocalResonanceDarkTheme
 import app.resonance.ui.theme.ResonanceTheme
 import app.resonance.ui.theme.ThemeMode
 import androidx.compose.runtime.*
@@ -334,7 +335,7 @@ private fun ResonanceApp(
                                 )
                             ) else Modifier.background(Color(0xF20D0D0D))
                         )
-                    } else Modifier.background(Color(0xF20D0D0D))
+                    } else Modifier.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.96f else 0.94f))
                 )
         ) {
             Column(
