@@ -63,7 +63,7 @@ The APK is generated at:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-GitHub Actions runs the Android debug build on pushes and pull requests to `main`. The workflow uploads a temporary debug APK artifact (14-day retention); this repository does not currently publish a signed release APK.
+GitHub Actions runs Android debug builds on pushes and pull requests to `main` and publishes signed release APKs when a `v*` version tag is pushed. Debug APKs remain temporary CI artifacts.
 
 ## Privacy and permissions
 
