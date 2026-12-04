@@ -157,6 +157,7 @@ class MediaSessionListener : NotificationListenerService() {
         val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).takeIf { it > 0L }
         val key = "${active.packageName}|$artist|$title|$duration"
         if (key != currentKey) {
+            android.util.Log.i("ResonanceDiscord", "Media session track changed: $title — $artist (${active.packageName})")
             currentKey = key
             accumulatedPlayingMs = 0L
             playingSinceElapsedMs = null
