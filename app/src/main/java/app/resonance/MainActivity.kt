@@ -78,7 +78,18 @@ import kotlinx.coroutines.sync.withPermit
 
 class MainActivity : ComponentActivity() {
     private var detectionAccessGranted by mutableStateOf(false)
+    private var appInForeground by mutableStateOf(false)
     private var resonanceImageLoader: ImageLoader? = null
+
+    override fun onStart() {
+        super.onStart()
+        appInForeground = true
+    }
+
+    override fun onStop() {
+        appInForeground = false
+        super.onStop()
+    }
 
     private fun updateDetectionAccess() {
         val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
@@ -145,6 +156,7 @@ class MainActivity : ComponentActivity() {
                                 store.setThemeModeKey(key)
                             },
                             detectionAccessGranted = { detectionAccessGranted },
+                            appInForeground = { appInForeground },
                             onLogin = { username, password, onResult ->
                                 lifecycleScope.launch {
                                     val result = withContext(Dispatchers.IO) {
@@ -189,12 +201,14 @@ private fun ResonanceApp(
     themeModeKey: String,
     onThemeModeChange: (String) -> Unit,
     detectionAccessGranted: () -> Boolean,
+    appInForeground: () -> Boolean,
     onLogin: (String, String, (Result<String>) -> Unit) -> Unit,
     onLogout: (() -> Unit) -> Unit,
     onEnableDetection: () -> Unit,
     onOpenWebsite: () -> Unit
 ) {
     var selected by remember { mutableIntStateOf(0) }
+    val isAppInForeground = appInForeground()
     var startupUpdate by remember { mutableStateOf<GithubUpdateManager.Release?>(null) }
     LaunchedEffect(Unit) {
         startupUpdate = withContext(Dispatchers.IO) {
@@ -274,7 +288,8 @@ private fun ResonanceApp(
     // Launcher aliases are intentionally not toggled during a live theme change:
     // Android launchers may terminate the activity while component states change.
 
-    LaunchedEffect(context) {
+    LaunchedEffect(context, isAppInForeground) {
+        if (!isAppInForeground) return@LaunchedEffect
         var lastVisibleKey: String? = null
         while (true) {
             val raw = context.getSharedPreferences(
@@ -297,7 +312,7 @@ private fun ResonanceApp(
                 floatingNowPlaying = visible
                 lastVisibleKey = visibleKey
             }
-            delay(1_000L)
+            delay(2_000L)
         }
     }
 
@@ -305,7 +320,7 @@ private fun ResonanceApp(
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize()) {
         when (selected) {
-            0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection, hazeState)
+            0 -> HomePage(Modifier.fillMaxSize(), store, username, detectionAccessGranted(), onEnableDetection, hazeState, isAppInForeground)
             1 -> StatsScreen(
                 store = store,
                 username = username,
@@ -534,7 +549,7 @@ private suspend fun resolveArtworkBatch(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit, hazeState: HazeState) {
+private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, detectionEnabled: Boolean, onEnableDetection: () -> Unit, hazeState: HazeState, isAppInForeground: Boolean) {
     var recent by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var today by remember { mutableStateOf<org.json.JSONObject?>(null) }
     var recommendations by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -629,7 +644,8 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(context) {
+    LaunchedEffect(context, isAppInForeground) {
+        if (!isAppInForeground) return@LaunchedEffect
         var lastVisibleKey: String? = null
         while (true) {
             val raw = context.getSharedPreferences(
@@ -652,7 +668,7 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                 nowPlaying = visible
                 lastVisibleKey = visibleKey
             }
-            delay(1_000L)
+            delay(2_000L)
         }
     }
 
@@ -724,7 +740,13 @@ private fun HomePage(modifier: Modifier, store: SecureStore, username: String?, 
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)
                 ) {
-                    items(minOf(recommendations!!.length(), 10)) { index ->
+                    items(
+                        count = minOf(recommendations!!.length(), 10),
+                        key = { index ->
+                            val item = recommendations?.optJSONObject(index)
+                            "${item?.optString("artist")}|${item?.optString("track")}|$index"
+                        }
+                    ) { index ->
                         val pick = recommendations?.optJSONObject(index)
                         if (pick != null) {
                             val score = pick.optDouble("score", 0.0).coerceIn(0.0, 1.0)
@@ -1164,7 +1186,13 @@ private fun HistoryPage(modifier: Modifier, store: SecureStore, username: String
         else if (listens == null && loading) item { EmptyState("Loading your listening history…") }
         else if (error != null && listens == null) item { EmptyState(error ?: "Unable to load history") }
         else if (listens != null && listens!!.length() == 0) item { EmptyState("No listens recorded yet. Start playing music with detection enabled.") }
-        else { items(listens?.length() ?: 0) { index -> val item = listens?.optJSONObject(index); if (item != null) {
+        else { items(
+            count = listens?.length() ?: 0,
+            key = { index ->
+                val item = listens?.optJSONObject(index)
+                "${item?.optString("listened_at")}|${item?.optString("artist")}|${item?.optString("track")}|$index"
+            }
+        ) { index -> val item = listens?.optJSONObject(index); if (item != null) {
             val artist = item.optString("artist", "Unknown artist"); val track = item.optString("track", "Unknown track"); val album = item.optString("album"); val date = item.optString("listened_at").substringBefore("T")
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 val art = historyArtwork["$artist|||${track}"]
