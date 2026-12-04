@@ -47,6 +47,47 @@ class ResonanceApi(
         }
     }
 
+    /** Current playback visible to this authenticated profile viewer. */
+    fun nowPlaying(token: String, username: String): JSONObject? {
+        return try {
+            getJson(token, "/api/v1/users/${username.encodePathSegment()}/nowplaying")
+        } catch (error: ApiException) {
+            if (error.statusCode == 404) null else throw error
+        }
+    }
+
+    fun searchUsers(token: String, query: String, limit: Int = 10): JSONObject =
+        getJson(
+            token,
+            "/api/v1/users/search?q=${query.encodeQuery()}&limit=${limit.coerceIn(1, 20)}"
+        )
+
+    fun followers(token: String, username: String): JSONObject =
+        getJson(token, "/api/v1/users/${username.encodePathSegment()}/followers")
+
+    fun friends(token: String, username: String): JSONObject =
+        getJson(token, "/api/v1/users/${username.encodePathSegment()}/friends")
+
+    fun friendFeed(token: String, username: String, limit: Int = 50): JSONObject =
+        getJson(
+            token,
+            "/api/v1/users/${username.encodePathSegment()}/feed?limit=${limit.coerceIn(1, 200)}"
+        )
+
+    fun compareTaste(token: String, username: String, otherUsername: String): JSONObject =
+        getJson(
+            token,
+            "/api/v1/users/${username.encodePathSegment()}/compare?with=${otherUsername.encodeQuery()}"
+        )
+
+    fun follow(token: String, username: String) {
+        postJson(token, "/api/v1/follow", JSONObject().put("username", username))
+    }
+
+    fun unfollow(token: String, username: String) {
+        postJson(token, "/api/v1/unfollow", JSONObject().put("username", username))
+    }
+
     fun logout(token: String, username: String) {
         val request = Request.Builder()
             .url(endpoint("/api/v1/session/logout"))
@@ -57,6 +98,18 @@ class ResonanceApi(
             if (!response.isSuccessful && response.code != 401) {
                 throw ApiException(response.code, "Could not revoke session")
             }
+        }
+    }
+
+    private fun postJson(token: String, path: String, json: JSONObject) {
+        val request = Request.Builder()
+            .url(endpoint(path))
+            .header("Authorization", "Bearer $token")
+            .post(json.toString().toRequestBody(JSON))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ApiException(response.code, problemMessage(body))
         }
     }
 
@@ -107,6 +160,19 @@ class ResonanceApi(
             privacyHistory = json.optString("privacy_history").takeIf { it.isNotBlank() && it != "null" },
             privacyNowPlaying = json.optString("privacy_nowplaying").takeIf { it.isNotBlank() && it != "null" }
         )
+    }
+
+    /** Fetches only public history by intentionally omitting caller credentials. */
+    fun publicRecentListens(username: String, limit: Int = 30): JSONObject {
+        val request = Request.Builder()
+            .url(endpoint("/api/v1/users/${username.encodePathSegment()}/listens?limit=${limit.coerceIn(1, 200)}"))
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ApiException(response.code, problemMessage(body))
+            return JSONObject(body)
+        }
     }
 
     /** Raw profile response retained for compatibility with existing screens. */
