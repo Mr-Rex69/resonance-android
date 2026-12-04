@@ -39,9 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
 import app.resonance.ui.theme.LocalResonanceDarkTheme
@@ -196,24 +193,15 @@ fun ResonanceCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val darkTheme = LocalResonanceDarkTheme.current
-    val hazeState = LocalResonanceHazeState.current
-    val glassColor = color.copy(alpha = if (darkTheme) 0.76f else 0.84f)
-    val glassModifier = if (hazeState != null) {
-        Modifier.hazeEffect(
-            state = hazeState,
-            style = HazeStyle(
-                backgroundColor = if (darkTheme) Color(0xD9101012) else Color(0xDDF6F3EC),
-                blurRadius = 18.dp,
-                tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.10f else 0.055f)),
-                noiseFactor = 0f
-            )
-        )
-    } else Modifier
+    // Stable glass treatment: translucent tonal surface, subtle outline and elevation.
+    // Unlike backdrop blur, this renders consistently across Android versions and scroll containers.
+    val glassColor = color.copy(alpha = if (darkTheme) 0.90f else 0.93f)
     Surface(
-        modifier = modifier.fillMaxWidth().then(glassModifier),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = glassColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, borderColor.copy(alpha = if (darkTheme) 0.72f else 0.82f))
     ) {
         Column(
