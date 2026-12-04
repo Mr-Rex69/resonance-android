@@ -80,3 +80,26 @@ GitHub Actions runs the Android debug build on pushes and pull requests to `main
 - [Upstream Resonance project](https://github.com/itsmeadarsh2008/resonance)
 
 This is an independent companion app and is not an official Resonance release.
+
+
+### GitHub Releases and in-app updates
+
+The Profile screen checks the latest stable GitHub Release. When a newer version is available, you can download it in-app; Resonance verifies the published SHA-256 checksum and opens Android's package installer. Android requires you to approve installation, and you may need to allow installs from Resonance in system settings.
+
+Release builds must always use the same private signing key. Before creating the first release, add these repository Actions secrets under Settings > Secrets and variables > Actions:
+
+- RELEASE_KEYSTORE_BASE64 — the release keystore encoded as one-line Base64.
+- RELEASE_STORE_PASSWORD — keystore password.
+- RELEASE_KEY_ALIAS — key alias.
+- RELEASE_KEY_PASSWORD — key password.
+
+Create a private keystore once and keep a secure backup. For example:
+
+```bash
+keytool -genkeypair -v -keystore resonance-release.jks -alias resonance -keyalg RSA -keysize 4096 -validity 10000
+base64 -w 0 resonance-release.jks
+```
+
+Copy the Base64 output into RELEASE_KEYSTORE_BASE64; enter the alias and passwords in the other secrets. Never commit the keystore or its passwords. Do not regenerate or lose this key: Android will reject future updates signed with a different key.
+
+After configuring the secrets, create and push a version tag such as v0.2.0. The release workflow builds the signed APK and publishes resonance-release.apk plus its SHA-256 checksum. The first transition from a previously installed CI/debug APK may require uninstalling that build and installing the signed release once; uninstalling clears local app data. Future releases signed with the same key can be installed as updates.
