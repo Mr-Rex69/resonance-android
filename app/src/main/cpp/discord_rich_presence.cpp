@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <android/log.h>
 #define DISCORDPP_IMPLEMENTATION
 #include "discordpp.h"
 
@@ -29,6 +30,7 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeInitialize(
     std::lock_guard<std::mutex> lock(clientMutex);
     if (!client) client = std::make_shared<discordpp::Client>();
     client->SetApplicationId(kApplicationId);
+    __android_log_print(ANDROID_LOG_INFO, "ResonanceDiscord", "Discord application ID configured");
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -44,7 +46,6 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
     if (!client) return;
 
     discordpp::Activity activity;
-    activity.SetName("Resonance");
     activity.SetType(discordpp::ActivityTypes::Listening);
     activity.SetDetails(title);
     std::string state = artist;
@@ -68,7 +69,21 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
         activity.SetTimestamps(timestamps);
     }
 
-    client->UpdateRichPresence(activity, [](discordpp::ClientResult) {});
+    client->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
+        if (result.Successful()) {
+            __android_log_print(ANDROID_LOG_INFO, "ResonanceDiscord", "Rich Presence update accepted");
+        } else {
+            const auto message = result.ToString();
+            __android_log_print(
+                ANDROID_LOG_ERROR,
+                "ResonanceDiscord",
+                "Rich Presence update failed (type=%d, code=%d): %s",
+                static_cast<int>(result.Type()),
+                result.ErrorCode(),
+                message.c_str()
+            );
+        }
+    });
 }
 
 extern "C" JNIEXPORT void JNICALL
