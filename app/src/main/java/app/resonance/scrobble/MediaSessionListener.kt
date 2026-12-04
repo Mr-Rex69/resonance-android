@@ -348,7 +348,9 @@ class MediaSessionListener : NotificationListenerService() {
 
     private fun clearNowPlaying() {
         publishPresence(false)
-        DiscordRichPresence.clear()
+        if (SecureStore(applicationContext).shareDiscordRichPresence()) {
+            DiscordRichPresence.clear()
+        }
         handler.removeCallbacks(discordCallbackPump)
         handler.removeCallbacks(discordHeartbeat)
         discordPumpRunning = false
@@ -397,6 +399,7 @@ class MediaSessionListener : NotificationListenerService() {
         discordArtworkExecutor.shutdownNow()
         discordPumpRunning = false
         discordHeartbeatRunning = false
+        presenceExecutor.shutdownNow()
         controller?.unregisterCallback(callback)
         super.onDestroy()
     }
