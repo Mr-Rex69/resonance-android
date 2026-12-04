@@ -61,6 +61,7 @@ object GithubUpdateManager {
                     ?: error("The latest release does not contain $APK_ASSET_NAME"),
                 pageUrl = json.optString("html_url"),
                 sha256Url = shaUrl?.takeIf { it.startsWith("https://") }
+                    ?: error("The latest release is missing its APK checksum")
             )
         }
     }
@@ -79,19 +80,24 @@ object GithubUpdateManager {
         }
         check(temporary.length() > 1_000_000L) { "The downloaded APK is unexpectedly small" }
 
-        val expectedSha = release.sha256Url?.let { url ->
-            val checksumRequest = Request.Builder().url(url).get().build()
-            client.newCall(checksumRequest).execute().use { response ->
-                if (!response.isSuccessful) error("Could not verify the APK checksum")
-                Regex("[a-fA-F0-9]{64}").find(response.body?.string().orEmpty())?.value
-                    ?: error("The release checksum file is invalid")
+        val checksumUrl = release.sha256Url ?: error("The release checksum is missing")
+        val checksumRequest = Request.Builder().url(checksumUrl).get().build()
+        val expectedSha = client.newCall(checksumRequest).execute().use { response ->
+            if (!response.isSuccessful) error("Could not verify the APK checksum")
+            Regex("[a-fA-F0-9]{64}").find(response.body?.string().orEmpty())?.value
+                ?: error("The release checksum file is invalid")
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        temporary.inputStream().buffered().use { input ->
+            val buffer = ByteArray(32 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
             }
         }
-        if (expectedSha != null) {
-            val actualSha = MessageDigest.getInstance("SHA-256")
-                .digest(temporary.readBytes()).joinToString("") { "%02x".format(it) }
-            check(actualSha.equals(expectedSha, ignoreCase = true)) { "APK checksum verification failed" }
-        }
+        val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+        check(actualSha.equals(expectedSha, ignoreCase = true)) { "APK checksum verification failed" }
         if (apk.exists()) apk.delete()
         check(temporary.renameTo(apk)) { "Could not save the downloaded APK" }
         apk
