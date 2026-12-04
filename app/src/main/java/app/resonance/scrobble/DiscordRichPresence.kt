@@ -7,7 +7,7 @@ import com.discord.socialsdk.DiscordSocialSdkInit
 
 /** Discord Social SDK's unauthenticated Android RPC Rich Presence bridge. */
 object DiscordRichPresence {
-    private const val HEARTBEAT_MS = 3 * 60 * 1000L
+    private const val HEARTBEAT_MS = 20 * 1000L
     @Volatile private var initialized = false
     private var lastKey = ""
     private var lastSentAt = 0L
@@ -42,6 +42,10 @@ object DiscordRichPresence {
             DiscordSocialSdkInit.setEngineActivity(activity)
             nativeInitialize()
             initialized = true
+            android.util.Log.i("ResonanceDiscord", "Discord Rich Presence bridge initialized")
+        }.onFailure {
+            initialized = false
+            android.util.Log.e("ResonanceDiscord", "Discord Rich Presence initialization failed", it)
         }
     }
 
@@ -58,6 +62,9 @@ object DiscordRichPresence {
             scheduleCallbackPump()
             lastKey = key
             lastSentAt = now
+        }.onFailure {
+            lastKey = ""
+            android.util.Log.e("ResonanceDiscord", "Discord Rich Presence update call failed", it)
         }
     }
 
