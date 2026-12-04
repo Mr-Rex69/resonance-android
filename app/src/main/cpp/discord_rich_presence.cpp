@@ -46,11 +46,8 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
     if (!client) return;
 
     discordpp::Activity activity;
-    // Display a plain "Resonating" status instead of Discord's generated
-    // "Listening to <application name>" header.
-    activity.SetType(discordpp::ActivityTypes::CustomStatus);
-    activity.SetDetails("Resonating");
-    activity.SetStatusDisplayType(discordpp::StatusDisplayTypes::Details);
+    activity.SetType(discordpp::ActivityTypes::Listening);
+    activity.SetDetails(title);
     std::string state = artist;
     if (playing == JNI_FALSE) state = "Paused • " + state;
     activity.SetState(state);
