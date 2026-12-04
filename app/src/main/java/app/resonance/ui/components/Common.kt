@@ -204,7 +204,7 @@ fun ResonanceCard(
             style = HazeStyle(
                 backgroundColor = if (darkTheme) Color(0xD9101012) else Color(0xDDF6F3EC),
                 blurRadius = 18.dp,
-                tint = HazeTint(MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.10f else 0.055f)),
+                tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.10f else 0.055f)),
                 noiseFactor = 0f
             )
         )
