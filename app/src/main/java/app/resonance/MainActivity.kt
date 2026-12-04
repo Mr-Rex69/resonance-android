@@ -44,6 +44,7 @@ import androidx.compose.material3.LocalContentColor
 import app.resonance.ui.components.DestinationTitle
 import app.resonance.ui.components.ResonanceBackdrop
 import app.resonance.ui.components.LocalResonanceHazeState
+import app.resonance.ui.screens.CommunityScreen
 import app.resonance.ui.screens.ProfileScreen
 import app.resonance.ui.screens.StatsScreen
 import app.resonance.ui.theme.AccentOption
@@ -191,8 +192,8 @@ private fun ResonanceApp(
 ) {
     var selected by remember { mutableIntStateOf(0) }
     var username by remember { mutableStateOf(store.username()) }
-    val tabs = listOf("Home", "Stats", "History", "Profile")
-    val icons = listOf(Icons.Default.Home, Icons.Default.BarChart, Icons.Default.History, Icons.Default.Person)
+    val tabs = listOf("Home", "Stats", "History", "Community", "Profile")
+    val icons = listOf(Icons.Default.Home, Icons.Default.BarChart, Icons.Default.History, Icons.Default.PeopleAlt, Icons.Default.Person)
     val context = androidx.compose.ui.platform.LocalContext.current
     val hazeState = remember { HazeState() }
     var floatingNavigationBarEnabled by remember { mutableStateOf(store.floatingNavigationBarEnabled()) }
@@ -286,9 +287,15 @@ private fun ResonanceApp(
                 serverHost = "resonance.env.pm",
                 floatingBarBottomPadding = 160.dp,
                 hazeState = hazeState,
-                onRequestLogin = { selected = 3; showLogin = true }
+                onRequestLogin = { selected = 4; showLogin = true }
             )
             2 -> HistoryPage(Modifier.fillMaxSize(), store, username, hazeState)
+            3 -> CommunityScreen(
+                store = store,
+                username = username,
+                floatingBarBottomPadding = 160.dp,
+                onRequestLogin = { showLogin = true }
+            )
             else -> ProfileScreen(
                 store = store,
                 username = username,
