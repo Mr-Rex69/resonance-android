@@ -74,6 +74,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +87,8 @@ import androidx.compose.ui.unit.Dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.unit.dp
+import app.resonance.BuildConfig
+import app.resonance.data.GithubUpdateManager
 import app.resonance.data.ResonanceApi
 import app.resonance.data.SecureStore
 import app.resonance.scrobble.DiscordRichPresence
@@ -105,6 +108,7 @@ import app.resonance.ui.theme.LocalResonanceDarkTheme
 import app.resonance.ui.theme.ThemeMode
 import java.net.URLEncoder
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,6 +290,7 @@ fun ProfileScreen(
                         onFloatingNavigationBarBlurChange = onFloatingNavigationBarBlurChange
                     )
                 }
+                item { AppUpdateCard() }
                 item { AboutCard(serverHost) }
             } else {
                 item {
@@ -633,7 +638,7 @@ private fun AboutCard(serverHost: String) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader("About")
         ResonanceCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 5.dp)) {
-            DetailRow("Version", "0.1.0")
+            DetailRow("Version", BuildConfig.VERSION_NAME)
             IndentedDivider()
             DetailRow("API", serverHost)
             IndentedDivider()
@@ -1134,4 +1139,93 @@ private fun discoverMediaApps(packageManager: PackageManager, ownPackage: String
         .distinctBy { it.first }
         .sortedBy { it.second.lowercase() }
         .toList()
+}
+
+
+@Composable
+private fun AppUpdateCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var latest by remember { mutableStateOf<GithubUpdateManager.Release?>(null) }
+    var downloaded by remember { mutableStateOf<java.io.File?>(null) }
+    var status by remember { mutableStateOf("Checking GitHub Releases…") }
+    var busy by remember { mutableStateOf(false) }
+
+    suspend fun check() {
+        busy = true
+        status = "Checking GitHub Releases…"
+        try {
+            latest = GithubUpdateManager.checkForUpdate(BuildConfig.VERSION_NAME)
+            downloaded = null
+            status = if (latest == null) "You're on the latest version (${BuildConfig.VERSION_NAME})."
+                else "Version ${latest!!.version} is available."
+        } catch (error: Exception) {
+            status = error.message?.let { "Update check failed: $it" } ?: "Update check failed."
+        } finally {
+            busy = false
+        }
+    }
+
+    LaunchedEffect(Unit) { check() }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader("App updates")
+        SettingsCard {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("GitHub Releases", style = MaterialTheme.typography.titleSmall)
+                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                latest?.notes?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        val file = downloaded
+                        if (file != null && file.exists()) {
+                            runCatching { GithubUpdateManager.installOrRequestPermission(context, file) }
+                                .onFailure { status = it.message ?: "Could not open Android installer." }
+                                .onSuccess { started ->
+                                    status = if (started) "Android installer opened. Confirm the update there."
+                                        else "Allow installs from Resonance in Android settings, then tap Install again."
+                                }
+                        } else if (latest != null) {
+                            scope.launch {
+                                busy = true
+                                status = "Downloading version ${latest!!.version}…"
+                                runCatching { GithubUpdateManager.download(context, latest!!) }
+                                    .onSuccess {
+                                        downloaded = it
+                                        status = "Download complete. Ready to install version ${latest!!.version}."
+                                    }
+                                    .onFailure { status = it.message ?: "Could not download the update." }
+                                busy = false
+                            }
+                        } else {
+                            scope.launch { check() }
+                        }
+                    }
+                ) {
+                    Text(
+                        when {
+                            busy -> "Please wait…"
+                            downloaded != null -> "Install update"
+                            latest != null -> "Download update"
+                            else -> "Check again"
+                        }
+                    )
+                }
+                if (downloaded != null) {
+                    TextButton(onClick = {
+                        downloaded?.delete()
+                        downloaded = null
+                        status = "Downloaded update removed."
+                    }) { Text("Discard download") }
+                }
+            }
+        }
+    }
 }
