@@ -16,9 +16,6 @@ import coil.memory.MemoryCache
 import coil.compose.AsyncImage
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
 import androidx.compose.ui.layout.ContentScale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -340,15 +337,13 @@ private fun ResonanceApp(
                 .then(
                     if (floatingNavigationBarEnabled) {
                         Modifier.clip(RoundedCornerShape(28.dp)).then(
-                            if (floatingNavigationBarBlurEnabled) Modifier.hazeEffect(
-                                state = hazeState,
-                                style = HazeStyle(
-                                    backgroundColor = if (LocalResonanceDarkTheme.current) Color(0xA6101012) else Color(0xBFF6F3EC),
-                                    blurRadius = 26.dp,
-                                    tint = HazeTint(color = MaterialTheme.colorScheme.primary.copy(alpha = if (LocalResonanceDarkTheme.current) 0.18f else 0.10f)),
-                                    noiseFactor = 0f
+                            Modifier.background(
+                                MaterialTheme.colorScheme.surfaceContainer.copy(
+                                    alpha = if (floatingNavigationBarBlurEnabled) {
+                                        if (LocalResonanceDarkTheme.current) 0.90f else 0.92f
+                                    } else 0.97f
                                 )
-                            ) else Modifier.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.96f else 0.94f))
+                            )
                         )
                     } else Modifier.background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.96f else 0.94f))
                 )
@@ -359,7 +354,7 @@ private fun ResonanceApp(
                         if (floatingNavigationBarEnabled) {
                             Modifier
                                 .background(
-                                    if (floatingNavigationBarBlurEnabled) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.62f else 0.72f) else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.97f),
+                                    if (floatingNavigationBarBlurEnabled) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (LocalResonanceDarkTheme.current) 0.90f else 0.92f) else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.97f),
                                     RoundedCornerShape(28.dp)
                                 )
                                 .border(
