@@ -448,6 +448,7 @@ fun ProfileScreen(
                         }
                     }
                 }
+                item { AppUpdateCard() }
                 item { AboutCard(serverHost) }
             }
         }
