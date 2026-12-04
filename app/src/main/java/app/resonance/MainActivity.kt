@@ -113,8 +113,8 @@ class MainActivity : ComponentActivity() {
                 accent = AccentOption.fromKey(accentKey),
                 mode = ThemeMode.fromKey(themeModeKey)
             ) {
+                val lightSystemBars = !LocalResonanceDarkTheme.current
                 SideEffect {
-                    val lightSystemBars = !LocalResonanceDarkTheme.current
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
                     val insetsController = WindowCompat.getInsetsController(window, window.decorView)
