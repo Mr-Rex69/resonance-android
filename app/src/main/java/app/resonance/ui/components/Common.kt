@@ -39,6 +39,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
+import app.resonance.ui.theme.LocalResonanceDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -71,6 +77,31 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 val LocalResonanceHazeState = staticCompositionLocalOf<HazeState?> { null }
+
+@Composable
+fun ResonanceBackdrop(modifier: Modifier = Modifier) {
+    val darkTheme = LocalResonanceDarkTheme.current
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier) {
+        val mainGlow = if (darkTheme) 0.24f else 0.085f
+        val warmGlow = if (darkTheme) 0.13f else 0.045f
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(accent.copy(alpha = mainGlow), accent.copy(alpha = 0f)),
+                center = Offset(size.width * 0.52f, size.height * 0.96f),
+                radius = size.maxDimension * 0.78f
+            )
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFF7043).copy(alpha = warmGlow), Color(0xFFFF7043).copy(alpha = 0f)),
+                center = Offset(size.width * 0.80f, size.height * 1.02f),
+                radius = size.maxDimension * 0.54f
+            )
+        )
+    }
+}
+
 
 @Composable
 fun BrandMark(
@@ -164,12 +195,26 @@ fun ResonanceCard(
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val darkTheme = LocalResonanceDarkTheme.current
+    val hazeState = LocalResonanceHazeState.current
+    val glassColor = color.copy(alpha = if (darkTheme) 0.76f else 0.84f)
+    val glassModifier = if (hazeState != null) {
+        Modifier.hazeEffect(
+            state = hazeState,
+            style = HazeStyle(
+                backgroundColor = if (darkTheme) Color(0xD9101012) else Color(0xDDF6F3EC),
+                blurRadius = 18.dp,
+                tint = HazeTint(MaterialTheme.colorScheme.primary.copy(alpha = if (darkTheme) 0.10f else 0.055f)),
+                noiseFactor = 0f
+            )
+        )
+    } else Modifier
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(glassModifier),
         shape = MaterialTheme.shapes.large,
-        color = color,
+        color = glassColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, borderColor)
+        border = BorderStroke(1.dp, borderColor.copy(alpha = if (darkTheme) 0.72f else 0.82f))
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
