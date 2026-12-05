@@ -10,7 +10,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import app.resonance.data.ScrobbleWorker
@@ -108,7 +110,24 @@ class MediaSessionListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        schedulePendingQueue()
         refreshSessions()
+    }
+
+    private fun schedulePendingQueue() {
+        val store = SecureStore(applicationContext)
+        if (store.pendingCount() == 0 || store.token().isNullOrBlank() || store.username().isNullOrBlank()) return
+        val request = OneTimeWorkRequestBuilder<ScrobbleWorker>()
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(applicationContext)
+            .enqueueUniqueWork("resonance-scrobble-queue", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        android.util.Log.i("ResonanceQueue", "Scheduled pending scrobbles: ${store.pendingCount()}")
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) { refreshSessions() }
@@ -388,11 +407,7 @@ class MediaSessionListener : NotificationListenerService() {
         val listenedAt = Instant.ofEpochMilli(firstSeenWallTimeMs).toString()
         store.enqueue(currentArtist, currentTitle, currentAlbum, listenedAt, currentSource, currentDurationMs)
         queued = true
-        val request = OneTimeWorkRequestBuilder<ScrobbleWorker>()
-            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
-        WorkManager.getInstance(applicationContext)
-            .enqueueUniqueWork("resonance-scrobble-queue", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        schedulePendingQueue()
     }
 
     override fun onDestroy() {
