@@ -25,14 +25,16 @@ class ScrobbleWorker(context: Context, params: WorkerParameters) : Worker(contex
                     item.optLong("duration_ms").takeIf { it > 0L }
                 )
                 store.remove(item.getString("id"))
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                android.util.Log.w("ResonanceQueue", "Network error uploading queued scrobble; will retry", e)
                 return Result.retry()
             } catch (e: ResonanceApi.ApiException) {
-                return when {
-                    e.statusCode == 401 || e.statusCode == 403 -> Result.failure()
-                    e.statusCode == 429 || e.statusCode >= 500 -> Result.retry()
-                    else -> Result.failure()
-                }
+                android.util.Log.e("ResonanceQueue", "Scrobble upload rejected (HTTP ${e.statusCode}): ${e.message}")
+                // Keep pending listens intact; retry after connectivity or account recovery.
+                return Result.retry()
+            } catch (e: Exception) {
+                android.util.Log.e("ResonanceQueue", "Unexpected queue upload error; will retry", e)
+                return Result.retry()
             }
         }
         return Result.success()
