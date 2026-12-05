@@ -2,6 +2,8 @@ name: Publish Android release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -18,6 +20,7 @@ permissions:
 jobs:
   release:
     name: Build and publish signed APK
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.event.head_commit.message, 'Publish release v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -53,8 +56,11 @@ jobs:
         run: |
           if [[ -n "$RELEASE_VERSION_INPUT" ]]; then
             VERSION="$RELEASE_VERSION_INPUT"
-          else
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
+          else
+            SUBJECT="$(git log -1 --pretty=%s)"
+            VERSION="${SUBJECT#Publish release v}"
           fi
           VERSION="${VERSION#v}"
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
