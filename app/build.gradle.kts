@@ -50,8 +50,8 @@ android {
         applicationId = "app.resonance"
         minSdk = 26
         targetSdk = 35
-        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 2000
-        versionName = System.getenv("APP_VERSION_NAME") ?: "0.2.0"
+        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1000004
+        versionName = System.getenv("APP_VERSION_NAME") ?: "1.0.4"
         externalNativeBuild {
             cmake { cppFlags += "-std=c++20" }
         }
