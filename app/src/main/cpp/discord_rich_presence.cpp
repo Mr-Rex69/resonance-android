@@ -8,10 +8,14 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#include <atomic>
 
 namespace {
 std::shared_ptr<discordpp::Client> client;
 std::mutex clientMutex;
+discordpp::Activity latestActivity;
+std::atomic_bool retryPending{false};
+bool hasLatestActivity = false;
 constexpr uint64_t kApplicationId = 1342720574794764409ULL;
 
 std::string fromJava(JNIEnv* env, jstring value) {
@@ -21,6 +25,22 @@ std::string fromJava(JNIEnv* env, jstring value) {
     std::string result(chars);
     env->ReleaseStringUTFChars(value, chars);
     return result;
+}
+
+void submitLatestActivity() {
+    if (!client || !hasLatestActivity) return;
+    client->UpdateRichPresence(latestActivity, [](discordpp::ClientResult result) {
+        if (result.Successful()) {
+            retryPending.store(false);
+            __android_log_print(ANDROID_LOG_INFO, "ResonanceDiscord", "Rich Presence update accepted");
+        } else {
+            retryPending.store(true);
+            const auto message = result.ToString();
+            __android_log_print(ANDROID_LOG_ERROR, "ResonanceDiscord",
+                "Rich Presence update failed; will retry (type=%d, code=%d): %s",
+                static_cast<int>(result.Type()), result.ErrorCode(), message.c_str());
+        }
+    });
 }
 }
 
@@ -75,27 +95,18 @@ Java_app_resonance_scrobble_DiscordRichPresence_nativeUpdate(
         activity.SetTimestamps(timestamps);
     }
 
-    client->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
-        if (result.Successful()) {
-            __android_log_print(ANDROID_LOG_INFO, "ResonanceDiscord", "Rich Presence update accepted");
-        } else {
-            const auto message = result.ToString();
-            __android_log_print(
-                ANDROID_LOG_ERROR,
-                "ResonanceDiscord",
-                "Rich Presence update failed (type=%d, code=%d): %s",
-                static_cast<int>(result.Type()),
-                result.ErrorCode(),
-                message.c_str()
-            );
-        }
-    });
+    latestActivity = activity;
+    hasLatestActivity = true;
+    retryPending.store(false);
+    submitLatestActivity();
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_app_resonance_scrobble_DiscordRichPresence_nativeClear(
     JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(clientMutex);
+    retryPending.store(false);
+    hasLatestActivity = false;
     if (client) client->ClearRichPresence();
 }
 
@@ -103,5 +114,11 @@ extern "C" JNIEXPORT void JNICALL
 Java_app_resonance_scrobble_DiscordRichPresence_nativeRunCallbacks(
     JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(clientMutex);
-    if (client) discordpp::RunCallbacks();
+    if (client) {
+        discordpp::RunCallbacks();
+        if (retryPending.exchange(false) && hasLatestActivity) {
+            __android_log_print(ANDROID_LOG_WARN, "ResonanceDiscord", "Retrying the latest Rich Presence activity");
+            submitLatestActivity();
+        }
+    }
 }
